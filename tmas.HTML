@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>اتاق گفتگو</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css">
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--bg:#0a0a0f;--bg2:#111118;--surface:#16161d;--surface2:#1e1e27;--border:#2a2a35;--text:#f5f5f7;--muted:#8b8b95;--accent:#6366f1;--accent2:#7c7ef4;--danger:#ef4444;--success:#10b981;--warning:#f59e0b;--radius:14px}
+html,body{height:100%;overflow:hidden}
+body{font-family:Vazirmatn,-apple-system,sans-serif;background:var(--bg);color:var(--text);line-height:1.6;-webkit-font-smoothing:antialiased}
+.screen{display:none;height:100vh;height:100dvh}
+.screen.active{display:flex}
+.hidden{display:none!important}
+#landing{align-items:center;justify-content:center;background:radial-gradient(circle at 50% 40%,rgba(99,102,241,.1),transparent 60%);padding:20px}
+.landing-wrap{width:100%;max-width:440px;text-align:center}
+.landing-logo{font-size:64px;margin-bottom:20px;filter:drop-shadow(0 4px 20px rgba(99,102,241,.4))}
+.landing-title{font-size:34px;font-weight:700;margin-bottom:8px;letter-spacing:-.5px}
+.landing-subtitle{color:var(--muted);margin-bottom:32px;font-size:15px}
+.landing-form input{width:100%;padding:16px 20px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);color:var(--text);font-family:inherit;font-size:15px;margin-bottom:16px;transition:all .2s}
+.landing-form input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 4px rgba(99,102,241,.15)}
+.landing-actions{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.btn{padding:16px 20px;border:none;border-radius:var(--radius);font-family:inherit;font-size:15px;font-weight:600;cursor:pointer;transition:all .2s;display:flex;align-items:center;justify-content:center;gap:8px}
+.btn:disabled{opacity:.6;cursor:not-allowed}
+.btn-primary{background:var(--accent);color:#fff}
+.btn-primary:hover:not(:disabled){background:var(--accent2);transform:translateY(-1px);box-shadow:0 8px 24px rgba(99,102,241,.3)}
+.btn-secondary{background:var(--surface);color:var(--text);border:1px solid var(--border)}
+.btn-secondary:hover:not(:disabled){background:var(--surface2)}
+.join-form{margin-top:16px;display:grid;grid-template-columns:1fr auto;gap:12px}
+.join-form input{margin:0}
+.join-form .btn{padding:16px 24px;white-space:nowrap}
+.status-box{margin-top:16px;padding:12px 16px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);font-size:13px;color:var(--muted);display:none}
+.status-box.active{display:block}
+.status-box.success{border-color:var(--success);color:var(--success)}
+.status-box.error{border-color:var(--danger);color:var(--danger)}
+.status-box.info{border-color:var(--accent);color:var(--accent)}
+#room{flex-direction:column;background:var(--bg)}
+.room-header{display:flex;align-items:center;justify-content:space-between;padding:16px 24px;background:var(--bg2);border-bottom:1px solid var(--border)}
+.room-info{display:flex;align-items:center;gap:12px}
+.room-label{color:var(--muted);font-size:14px}
+.room-code{display:flex;align-items:center;gap:8px;padding:6px 14px;background:var(--surface);border:1px solid var(--border);border-radius:10px;color:var(--text);font-family:'Courier New',monospace;font-size:14px;font-weight:600;cursor:pointer;transition:all .2s}
+.room-code:hover{background:var(--surface2);border-color:var(--accent)}
+.copy-icon{opacity:.6;font-size:12px}
+.room-actions{display:flex;align-items:center;gap:16px}
+.member-count{color:var(--muted);font-size:14px}
+.icon-btn{width:36px;height:36px;border-radius:50%;background:var(--surface);border:1px solid var(--border);color:var(--text);font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .2s}
+.icon-btn:hover{background:var(--surface2);border-color:var(--danger);color:var(--danger)}
+.room-main{flex:1;position:relative;overflow:hidden;display:flex}
+.participants-grid{flex:1;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:24px;padding:40px 24px;overflow-y:auto}
+.screen-shares{display:none;flex:1;padding:20px;gap:16px;flex-direction:column}
+.room-main.sharing{flex-direction:column}
+.room-main.sharing .screen-shares{display:flex;order:1;flex:1;min-height:0}
+.room-main.sharing .participants-grid{flex:0 0 auto;padding:12px 16px;gap:12px;max-height:120px;flex-wrap:nowrap;overflow-x:auto;background:var(--bg2);border-top:1px solid var(--border);order:2;justify-content:flex-start}
+.room-main.sharing .participant{flex:0 0 auto}
+.participant{display:flex;flex-direction:column;align-items:center;gap:12px;width:140px;animation:fadeIn .3s}
+@keyframes fadeIn{from{opacity:0;transform:scale(.9)}to{opacity:1;transform:scale(1)}}
+.participant-avatar{width:120px;height:120px;border-radius:50%;background:linear-gradient(135deg,#26262f,#383a40);display:flex;align-items:center;justify-content:center;font-size:42px;font-weight:700;color:var(--text);position:relative;transition:all .3s;border:2px solid transparent}
+.participant.muted .participant-avatar::after{content:'🔇';position:absolute;bottom:0;left:0;font-size:18px;background:var(--danger);width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:2px solid var(--bg)}
+.participant-name{font-size:14px;font-weight:500;text-align:center;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.participant-you{color:var(--muted);font-size:12px;font-weight:400}
+.room-main.sharing .participant-avatar{width:56px;height:56px;font-size:20px;border-width:1px}
+.room-main.sharing .participant-avatar::after{width:20px;height:20px;font-size:11px;bottom:-4px;left:-4px}
+.room-main.sharing .participant{width:80px;gap:6px}
+.room-main.sharing .participant-name{font-size:11px}
+.screen-tile{flex:1;background:#000;border-radius:var(--radius);overflow:hidden;position:relative;min-height:0;display:flex;align-items:center;justify-content:center}
+.screen-tile video{width:100%;height:100%;object-fit:contain;background:#000}
+.screen-tile-label{position:absolute;bottom:12px;right:12px;padding:6px 12px;background:rgba(0,0,0,.7);border-radius:8px;font-size:12px;backdrop-filter:blur(10px)}
+.chat-panel{width:340px;background:var(--bg2);border-right:1px solid var(--border);display:flex;flex-direction:column;position:absolute;top:0;bottom:0;right:0;z-index:10;transform:translateX(100%);transition:transform .3s}
+.chat-panel:not(.hidden){transform:translateX(0)}
+.chat-header{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid var(--border);font-weight:600}
+.chat-header .icon-btn:hover{border-color:var(--border);color:var(--text)}
+.chat-messages{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:12px}
+.chat-msg{display:flex;gap:10px;align-items:flex-start;animation:fadeIn .2s}
+.chat-msg-self{flex-direction:row-reverse}
+.chat-msg-self .chat-bubble{background:var(--accent);border-radius:14px 14px 4px 14px}
+.chat-avatar{width:32px;height:32px;border-radius:50%;background:var(--surface2);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;flex-shrink:0}
+.chat-bubble{background:var(--surface);padding:10px 14px;border-radius:14px 14px 14px 4px;max-width:240px;word-wrap:break-word}
+.chat-author{font-size:11px;color:var(--muted);margin-bottom:4px}
+.chat-msg-self .chat-author{color:rgba(255,255,255,.7);text-align:left}
+.chat-text{font-size:14px;line-height:1.5}
+.chat-system{text-align:center;color:var(--muted);font-size:12px;padding:8px}
+.chat-input-wrap{padding:12px 16px;border-top:1px solid var(--border);display:flex;gap:8px}
+.chat-input-wrap input{flex:1;padding:10px 14px;background:var(--surface);border:1px solid var(--border);border-radius:20px;color:var(--text);font-family:inherit;font-size:14px}
+.chat-input-wrap input:focus{outline:none;border-color:var(--accent)}
+.chat-input-wrap button{width:40px;height:40px;border-radius:50%;background:var(--accent);border:none;color:#fff;font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .2s;flex-shrink:0}
+.chat-input-wrap button:hover{background:var(--accent2)}
+.control-bar{display:flex;align-items:center;justify-content:center;gap:16px;padding:20px;background:var(--bg2);border-top:1px solid var(--border)}
+.control-btn{display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 16px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);color:var(--text);font-family:inherit;font-size:12px;cursor:pointer;transition:all .2s;min-width:88px}
+.control-btn .icon{font-size:22px;line-height:1}
+.control-btn:hover{background:var(--surface2);transform:translateY(-2px)}
+.control-btn.active{background:var(--accent);border-color:var(--accent);color:#fff}
+.control-btn.active:hover{background:var(--accent2)}
+.control-btn.danger{background:var(--danger);border-color:var(--danger);color:#fff}
+.control-btn.danger:hover{background:#d63030}
+.toast-container{position:fixed;top:20px;left:20px;z-index:1000;display:flex;flex-direction:column;gap:8px}
+.toast{padding:12px 20px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);color:var(--text);font-size:14px;box-shadow:0 4px 24px rgba(0,0,0,.4);animation:slideIn .3s;max-width:400px}
+.toast-success{border-right:3px solid var(--success)}
+.toast-error{border-right:3px solid var(--danger)}
+.toast-info{border-right:3px solid var(--accent)}
+.toast-warning{border-right:3px solid var(--warning)}
+@keyframes slideIn{from{transform:translateX(-100%);opacity:0}to{transform:translateX(0);opacity:1}}
+@media(max-width:768px){
+  .chat-panel{width:100%}
+  .control-btn .label{display:none}
+  .control-btn{min-width:auto;padding:12px}
+  .control-btn .icon{font-size:24px}
+  .participant-avatar{width:80px;height:80px;font-size:28px}
+  .participant{width:100px}
+  .landing-actions{grid-template-columns:1fr}
+  .room-header{padding:12px 16px}
+  .room-label{display:none}
+}
+</style>
+</head>
+<body>
+
+<div id="landing" class="screen active">
+  <div class="landing-wrap">
+    <div class="landing-logo">🎙️</div>
+    <h1 class="landing-title">اتاق گفتگو</h1>
+    <p class="landing-subtitle">گفتگوی صوتی ساده با دوستان</p>
+    <div class="landing-form">
+      <input type="text" id="nameInput" placeholder="نام شما" maxlength="30" autocomplete="off">
+      <div class="landing-actions">
+        <button class="btn btn-primary" id="createBtn"><span>✨</span><span>ساخت اتاق</span></button>
+        <button class="btn btn-secondary" id="joinModeBtn"><span>🔗</span><span>ورود به اتاق</span></button>
+      </div>
+      <div class="join-form hidden" id="joinForm">
+        <input type="text" id="codeInput" placeholder="کد اتاق (مثال: abc123)" maxlength="20" autocomplete="off" style="text-transform:lowercase">
+        <button class="btn btn-primary" id="joinBtn">ورود</button>
+      </div>
+      <div class="status-box" id="statusBox"></div>
+    </div>
+  </div>
+</div>
+
+<div id="room" class="screen">
+  <header class="room-header">
+    <div class="room-info">
+      <span class="room-label">کد اتاق:</span>
+      <button class="room-code" id="roomCodeBtn">
+        <span id="roomCodeText">---</span>
+        <span class="copy-icon">📋</span>
+      </button>
+    </div>
+    <div class="room-actions">
+      <span class="member-count"><span id="memberCount">1</span> نفر</span>
+      <button class="icon-btn" id="leaveBtn" title="خروج">🚪</button>
+    </div>
+  </header>
+  <main class="room-main">
+    <div class="screen-shares" id="screenShares"></div>
+    <div class="participants-grid" id="participantsGrid"></div>
+  </main>
+  <aside class="chat-panel hidden" id="chatPanel">
+    <div class="chat-header">
+      <span>گفتگو</span>
+      <button class="icon-btn" id="closeChatBtn">✕</button>
+    </div>
+    <div class="chat-messages" id="chatMessages"></div>
+    <div class="chat-input-wrap">
+      <input type="text" id="chatInput" placeholder="پیام...">
+      <button id="chatSendBtn">↑</button>
+    </div>
+  </aside>
+  <footer class="control-bar">
+    <button class="control-btn" id="micBtn"><span class="icon">🎤</span><span class="label">میکروفون</span></button>
+    <button class="control-btn" id="screenBtn"><span class="icon">🖥️</span><span class="label">صفحه</span></button>
+    <button class="control-btn" id="chatBtn"><span class="icon">💬</span><span class="label">گفتگو</span></button>
+    <button class="control-btn danger" id="leaveBtn2"><span class="icon">📞</span><span class="label">خروج</span></button>
+  </footer>
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const state = {
+  peer:null, myId:'', myName:'', roomCode:'', isHost:false,
+  isMicOn:false, isScreenSharing:false, isChatOpen:false,
+  localStream:null, silentStream:null, screenStream:null,
+  connections:new Map(), voiceCalls:new Map(), screenCalls:new Map(),
+  audioEls:new Map(), members:new Map()
+};
+
+/* ============ ICE / TURN ============ */
+const TURN_USER = 'bb443acda7f0daa2ebe49a9d';
+const TURN_PASS = 'GWDnwMKtUlQKmHNj';
+
+const ICE = {
+  iceServers: [
+    { urls: 'stun:stun.l.google.com:19302' },
+    { urls: 'stun:stun1.l.google.com:19302' },
+    {
+      urls: 'turn:standard.relay.metered.ca:80',
+      username: TURN_USER,
+      credential: TURN_PASS
+    },
+    {
+      urls: 'turn:standard.relay.metered.ca:443',
+      username: TURN_USER,
+      credential: TURN_PASS
+    },
+    {
+      urls: 'turn:standard.relay.metered.ca:443?transport=tcp',
+      username: TURN_USER,
+      credential: TURN_PASS
+    },
+    {
+      urls: 'turns:standard.relay.metered.ca:443',
+      username: TURN_USER,
+      credential: TURN_PASS
+    }
+  ],
+  iceCandidatePoolSize: 10
+};
+
+const showScreen = id => { document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active')); $(id).classList.add('active'); };
+const toast = (msg,type='info',dur=4000) => {
+  console.log('[TOAST '+type+']', msg);
+  const el = document.createElement('div');
+  el.className = 'toast toast-'+type;
+  el.textContent = msg;
+  $('toastContainer').appendChild(el);
+  setTimeout(()=>{ el.style.opacity='0'; el.style.transition='opacity .3s'; }, dur-300);
+  setTimeout(()=>el.remove(), dur);
+};
+const setStatus = (msg,type='info') => {
+  const el = $('statusBox');
+  el.className = 'status-box active ' + type;
+  el.textContent = msg;
+};
+const clearStatus = () => { $('statusBox').className = 'status-box'; };
+const initials = n => { if(!n) return '?'; const p = n.trim().split(/\s+/); return p.length>1 ? p[0][0]+p[1][0] : p[0][0]; };
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const randomCode = (len) => { const chars='abcdefghjkmnpqrstuvwxyz23456789'; let s=''; for(let i=0;i<len;i++) s+=chars[Math.floor(Math.random()*chars.length)]; return s; };
+const getName = pid => { const m = state.members.get(pid); return m ? m.name : pid.substring(0,6); };
+
+function getSilentStream(){
+  if(!state.silentStream){
+    try{
+      const ctx = new (window.AudioContext||window.webkitAudioContext)();
+      state.silentStream = ctx.createMediaStreamDestination().stream;
+    }catch(e){ state.silentStream = new MediaStream(); }
+  }
+  return state.silentStream;
+}
+const getSendStream = () => state.localStream || getSilentStream();
+
+/* ============ Peer ============ */
+function setupPeer(id){
+  return new Promise((resolve,reject)=>{
+    let resolved = false;
+    const timeout = setTimeout(()=>{
+      if(!resolved){ resolved = true; try{ state.peer && state.peer.destroy(); }catch(e){} reject(new Error('TIMEOUT')); }
+    }, 15000);
+    try{
+      state.peer = new Peer(id || undefined, {config: ICE, debug: 1});
+      state.peer.on('open', pid => {
+        if(resolved) return;
+        resolved = true;
+        clearTimeout(timeout);
+        state.myId = pid;
+        resolve();
+      });
+      state.peer.on('connection', conn => {
+        conn.on('open',()=>{
+          state.connections.set(conn.peer,conn);
+          attachHandlers(conn);
+        });
+        conn.on('error', e=>console.error('Conn err:',e));
+      });
+      state.peer.on('call', handleIncomingCall);
+      state.peer.on('error', e => {
+        console.error('[PEER]', e.type, e);
+        if(e.type==='unavailable-id'){
+          if(!resolved){ resolved = true; clearTimeout(timeout); try{ state.peer.destroy(); }catch(_){} reject(new Error('ID_TAKEN')); }
+        } else if(e.type==='peer-unavailable'){
+          toast('اتاق پیدا نشد. کد را بررسی کنید.','error');
+        } else if(e.type==='network' || e.type==='server-error' || e.type==='socket-error'){
+          if(!resolved){ resolved = true; clearTimeout(timeout); reject(new Error('NETWORK')); }
+        } else if(e.type==='webrtc'){
+          toast('مشکل در WebRTC','error');
+        }
+      });
+      state.peer.on('disconnected', () => {
+        setTimeout(()=>{ if(state.peer && !state.peer.destroyed){ try{ state.peer.reconnect(); }catch(e){} } }, 2000);
+      });
+    }catch(e){
+      if(!resolved){ resolved = true; clearTimeout(timeout); reject(e); }
+    }
+  });
+}
+
+/* ============ Room ============ */
+async function createRoom(){
+  const name = $('nameInput').value.trim();
+  if(!name){ toast('نام را وارد کنید','error'); $('nameInput').focus(); return; }
+  $('createBtn').disabled = true;
+  setStatus('در حال ساخت اتاق...');
+  state.myName = name;
+  const code = randomCode(6);
+  state.roomCode = code;
+  state.isHost = true;
+  try{
+    await setupPeer('r'+code);
+    state.members.set(state.myId,{name:state.myName,id:state.myId,micOn:false});
+    clearStatus();
+    enterRoom();
+    toast('اتاق ساخته شد ✅ کد را برای دوستانتان بفرستید','success',6000);
+  }catch(e){
+    const msg = e.message==='TIMEOUT' ? 'اتصال به سرور برقرار نشد. اینترنت را بررسی کنید.' :
+                e.message==='ID_TAKEN' ? 'این کد استفاده شده. دوباره کلیک کنید.' :
+                e.message==='NETWORK' ? 'سرور در دسترس نیست.' : 'خطا در ساخت اتاق.';
+    setStatus(msg,'error'); toast(msg,'error',6000);
+  }finally{
+    $('createBtn').disabled = false;
+  }
+}
+
+async function joinRoom(){
+  const name = $('nameInput').value.trim();
+  const code = $('codeInput').value.trim().toLowerCase();
+  if(!name){ toast('نام را وارد کنید','error'); return; }
+  if(!code || code.length<4){ toast('کد نامعتبر است','error'); return; }
+  $('joinBtn').disabled = true;
+  setStatus('در حال اتصال...');
+  state.myName = name;
+  state.roomCode = code;
+  state.isHost = false;
+  const hostId = 'r'+code;
+  try{
+    await setupPeer(null);
+    state.members.set(state.myId,{name:state.myName,id:state.myId,micOn:false});
+    setStatus('در حال اتصال به میزبان...');
+    const conn = state.peer.connect(hostId, {reliable: true});
+    let fired = false;
+    const t = setTimeout(()=>{
+      fired = true;
+      try{ conn.close(); }catch(e){}
+      const msg = 'میزبان پاسخ نداد. کد را بررسی کنید.';
+      setStatus(msg,'error'); toast(msg,'error',6000);
+      $('joinBtn').disabled = false;
+    }, 12000);
+    conn.on('open', ()=>{
+      clearTimeout(t);
+      if(fired) return;
+      state.connections.set(hostId, conn);
+      attachHandlers(conn);
+      conn.send({type:'join', name:state.myName});
+      clearStatus();
+      enterRoom();
+      toast('وارد اتاق شدید ✅','success');
+    });
+    conn.on('error', err => {
+      console.error('Conn err:', err);
+      clearTimeout(t);
+      if(!fired){ fired=true; const msg='اتصال به میزبان ناموفق.'; setStatus(msg,'error'); toast(msg,'error',6000); $('joinBtn').disabled=false; }
+    });
+  }catch(e){
+    const msg = e.message==='TIMEOUT' ? 'اتصال به سرور برقرار نشد.' : 'خطا در ورود.';
+    setStatus(msg,'error'); toast(msg,'error',6000);
+    $('joinBtn').disabled = false;
+  }
+}
+
+function enterRoom(){
+  showScreen('room');
+  $('roomCodeText').textContent = state.roomCode;
+  updateParticipants();
+  updateControls();
+  const url = new URL(window.location);
+  url.searchParams.set('room',state.roomCode);
+  window.history.replaceState({},'',url);
+  broadcast({type:'mic-status',isOn:state.isMicOn});
+}
+
+function attachHandlers(conn){
+  conn.on('data', d => handleData(conn, d));
+  conn.on('close', () => handleDisconnect(conn.peer));
+}
+
+function connectToPeer(peerId){
+  if(peerId===state.myId || state.connections.has(peerId)) return;
+  const conn = state.peer.connect(peerId, {reliable:true});
+  conn.on('open',()=>{
+    state.connections.set(peerId, conn);
+    attachHandlers(conn);
+    callPeer(peerId);
+  });
+  conn.on('error', e=>console.error('conn err:',e));
+}
+
+function handleData(conn, d){
+  if(!d || typeof d!=='object') return;
+  switch(d.type){
+    case 'join':
+      if(!state.isHost) return;
+      state.members.set(conn.peer,{name:d.name,id:conn.peer,micOn:false});
+      const others=[];
+      state.members.forEach((m,id)=>{ if(id!==conn.peer && id!==state.myId) others.push(m); });
+      conn.send({type:'welcome',members:others,hostId:state.myId,hostName:state.myName});
+      broadcast({type:'member-joined',id:conn.peer,name:d.name},conn.peer);
+      callPeer(conn.peer);
+      updateParticipants();
+      addSystemChat(d.name+' وارد شد');
+      break;
+    case 'welcome':
+      if(state.isHost) return;
+      state.members.set(d.hostId,{name:d.hostName,id:d.hostId,micOn:false});
+      d.members.forEach(m=>{ if(!state.members.has(m.id)){ state.members.set(m.id,m); connectToPeer(m.id); } });
+      callPeer(d.hostId);
+      updateParticipants();
+      break;
+    case 'member-joined':
+      if(!state.members.has(d.id)){
+        state.members.set(d.id,{name:d.name,id:d.id,micOn:false});
+        callPeer(d.id);
+        updateParticipants();
+        addSystemChat(d.name+' وارد شد');
+      }
+      break;
+    case 'chat':
+      addChat(d.name,d.text,false);
+      break;
+    case 'mic-status':
+      const m = state.members.get(conn.peer);
+      if(m){ m.micOn = d.isOn; updateParticipants(); }
+      break;
+  }
+}
+
+function callPeer(peerId){
+  if(peerId===state.myId) return;
+  if(state.voiceCalls.has(peerId)){ try{ state.voiceCalls.get(peerId).close(); }catch(e){} state.voiceCalls.delete(peerId); }
+  const call = state.peer.call(peerId, getSendStream(), {metadata:{type:'voice',name:state.myName}});
+  if(!call) return;
+  state.voiceCalls.set(peerId, call);
+  call.on('stream', s=>attachAudio(peerId, s));
+  call.on('close', ()=>{ if(state.voiceCalls.get(peerId)===call){ state.voiceCalls.delete(peerId); detachAudio(peerId); } });
+  call.on('error', e=>console.error('call err:', e));
+}
+
+function handleIncomingCall(call){
+  if(call.metadata?.type==='screen'){
+    call.answer();
+    state.screenCalls.set(call.peer, call);
+    call.on('stream', s=>addScreenTile(call.peer, getName(call.peer)+' - صفحه', s));
+    call.on('close', ()=>{ state.screenCalls.delete(call.peer); removeScreenTile(call.peer); });
+    updateParticipants();
+  } else {
+    if(state.voiceCalls.has(call.peer)){ try{ state.voiceCalls.get(call.peer).close(); }catch(e){} detachAudio(call.peer); }
+    call.answer(getSendStream());
+    state.voiceCalls.set(call.peer, call);
+    call.on('stream', s=>attachAudio(call.peer, s));
+    call.on('close', ()=>{ if(state.voiceCalls.get(call.peer)===call){ state.voiceCalls.delete(call.peer); detachAudio(call.peer); } });
+    updateParticipants();
+  }
+}
+
+function attachAudio(peerId, stream){
+  let el = state.audioEls.get(peerId);
+  if(!el){ el = document.createElement('audio'); el.autoplay=true; document.body.appendChild(el); state.audioEls.set(peerId, el); }
+  el.srcObject = stream;
+  el.play().catch(()=>{});
+}
+function detachAudio(peerId){
+  const el = state.audioEls.get(peerId);
+  if(el){ el.srcObject=null; el.remove(); state.audioEls.delete(peerId); }
+}
+
+function handleDisconnect(peerId){
+  const isHostGone = !state.isHost && peerId==='r'+state.roomCode;
+  const member = state.members.get(peerId);
+  state.members.delete(peerId);
+  state.connections.delete(peerId);
+  if(state.voiceCalls.has(peerId)){ try{ state.voiceCalls.get(peerId).close(); }catch(e){} state.voiceCalls.delete(peerId); }
+  detachAudio(peerId);
+  if(state.screenCalls.has(peerId)){ try{ state.screenCalls.get(peerId).close(); }catch(e){} state.screenCalls.delete(peerId); }
+  removeScreenTile(peerId);
+  if(member) addSystemChat(member.name+' خارج شد');
+  updateParticipants();
+  if(isHostGone){ toast('میزبان اتاق را ترک کرد','error'); setTimeout(leaveRoom,1500); }
+}
+
+function broadcast(msg, exclude=null){
+  state.members.forEach((_, id)=>{
+    if(id===state.myId || id===exclude) return;
+    const c = state.connections.get(id);
+    if(c && c.open){ try{ c.send(msg); }catch(e){} }
+  });
+}
+
+async function toggleMic(){
+  if(state.isMicOn){
+    if(state.localStream){ state.localStream.getTracks().forEach(t=>t.stop()); state.localStream=null; }
+    state.isMicOn = false;
+  } else {
+    try{
+      state.localStream = await navigator.mediaDevices.getUserMedia({audio:true});
+      state.isMicOn = true;
+    }catch(e){ toast('دسترسی به میکروفون رد شد','error'); return; }
+  }
+  state.members.forEach((_, id)=>{ if(id!==state.myId) callPeer(id); });
+  broadcast({type:'mic-status', isOn:state.isMicOn});
+  updateControls();
+  updateParticipants();
+}
+
+async function toggleScreenShare(){
+  if(state.isScreenSharing){ stopScreenShare(); return; }
+  try{
+    state.screenStream = await navigator.mediaDevices.getDisplayMedia({video:true, audio:false});
+    state.isScreenSharing = true;
+    addScreenTile('self', 'صفحه شما', state.screenStream);
+    state.members.forEach((_, id)=>{
+      if(id===state.myId) return;
+      const call = state.peer.call(id, state.screenStream, {metadata:{type:'screen',name:state.myName}});
+      if(call){ state.screenCalls.set(id, call); call.on('close', ()=>state.screenCalls.delete(id)); }
+    });
+    state.screenStream.getVideoTracks()[0].onended = stopScreenShare;
+    updateControls();
+  }catch(e){ if(e.name!=='NotAllowedError') toast('خطا در اشتراک صفحه','error'); }
+}
+function stopScreenShare(){
+  if(state.screenStream){ state.screenStream.getTracks().forEach(t=>t.stop()); state.screenStream=null; }
+  state.isScreenSharing = false;
+  removeScreenTile('self');
+  state.screenCalls.forEach(c=>{ try{ c.close(); }catch(e){} });
+  state.screenCalls.clear();
+  updateControls();
+}
+function addScreenTile(id, label, stream){
+  removeScreenTile(id);
+  const tile = document.createElement('div');
+  tile.className='screen-tile'; tile.id='screen-'+id;
+  const v = document.createElement('video');
+  v.autoplay = true; v.playsInline = true; v.muted = true; v.srcObject = stream;
+  const l = document.createElement('div'); l.className='screen-tile-label'; l.textContent = label;
+  tile.appendChild(v); tile.appendChild(l);
+  $('screenShares').appendChild(tile);
+  v.play().catch(()=>{});
+  updateRoomLayout();
+}
+function removeScreenTile(id){
+  const el = $('screen-'+id);
+  if(el) el.remove();
+  updateRoomLayout();
+}
+function updateRoomLayout(){
+  const has = document.querySelectorAll('.screen-tile').length > 0;
+  document.querySelector('.room-main').classList.toggle('sharing', has);
+}
+
+function toggleChat(){
+  $('chatPanel').classList.toggle('hidden');
+  state.isChatOpen = !$('chatPanel').classList.contains('hidden');
+  updateControls();
+}
+function sendChat(){
+  const inp = $('chatInput');
+  const text = inp.value.trim();
+  if(!text) return;
+  addChat(state.myName, text, true);
+  broadcast({type:'chat', name:state.myName, text});
+  inp.value='';
+}
+function addChat(author, text, isSelf){
+  const el = document.createElement('div');
+  el.className = 'chat-msg' + (isSelf?' chat-msg-self':'');
+  el.innerHTML = `<div class="chat-avatar">${initials(author)}</div>
+    <div class="chat-bubble">
+      ${isSelf?'':`<div class="chat-author">${esc(author)}</div>`}
+      <div class="chat-text">${esc(text)}</div>
+    </div>`;
+  $('chatMessages').appendChild(el);
+  $('chatMessages').scrollTop = $('chatMessages').scrollHeight;
+}
+function addSystemChat(text){
+  const el = document.createElement('div');
+  el.className = 'chat-system';
+  el.textContent = text;
+  $('chatMessages').appendChild(el);
+  $('chatMessages').scrollTop = $('chatMessages').scrollHeight;
+}
+
+function updateParticipants(){
+  const items = [];
+  state.members.forEach((m, id)=>{
+    const isMe = id===state.myId;
+    const muted = isMe ? !state.isMicOn : m.micOn===false;
+    items.push(`<div class="participant ${muted?'muted':''}">
+      <div class="participant-avatar">${initials(m.name)}</div>
+      <div class="participant-name">${esc(m.name)}${isMe?' <span class="participant-you">(شما)</span>':''}</div>
+    </div>`);
+  });
+  $('participantsGrid').innerHTML = items.join('');
+  $('memberCount').textContent = state.members.size;
+}
+function updateControls(){
+  const mb = $('micBtn');
+  mb.classList.toggle('active', state.isMicOn);
+  mb.querySelector('.label').textContent = state.isMicOn ? 'قطع میکروفون' : 'میکروفون';
+  const sb = $('screenBtn');
+  sb.classList.toggle('active', state.isScreenSharing);
+  sb.querySelector('.label').textContent = state.isScreenSharing ? 'توقف اشتراک' : 'صفحه';
+  $('chatBtn').classList.toggle('active', state.isChatOpen);
+}
+
+function leaveRoom(){
+  if(state.localStream){ state.localStream.getTracks().forEach(t=>t.stop()); state.localStream=null; }
+  if(state.screenStream){ state.screenStream.getTracks().forEach(t=>t.stop()); state.screenStream=null; }
+  state.voiceCalls.forEach(c=>{ try{ c.close(); }catch(e){} }); state.voiceCalls.clear();
+  state.screenCalls.forEach(c=>{ try{ c.close(); }catch(e){} }); state.screenCalls.clear();
+  state.connections.forEach(c=>{ try{ c.close(); }catch(e){} }); state.connections.clear();
+  state.audioEls.forEach(el=>{ el.srcObject=null; el.remove(); }); state.audioEls.clear();
+  if(state.peer){ try{ state.peer.destroy(); }catch(e){} state.peer=null; }
+  Object.assign(state,{myId:'',myName:'',roomCode:'',isHost:false,isMicOn:false,isScreenSharing:false,isChatOpen:false});
+  state.members.clear();
+  $('participantsGrid').innerHTML='';
+  $('chatMessages').innerHTML='';
+  $('screenShares').innerHTML='';
+  $('chatPanel').classList.add('hidden');
+  document.querySelector('.room-main').classList.remove('sharing');
+  const url = new URL(window.location); url.searchParams.delete('room'); window.history.replaceState({},'',url);
+  clearStatus();
+  showScreen('landing');
+}
+
+document.addEventListener('DOMContentLoaded',()=>{
+  $('createBtn').onclick = createRoom;
+  $('joinModeBtn').onclick = ()=>{ $('joinForm').classList.toggle('hidden'); if(!$('joinForm').classList.contains('hidden')) $('codeInput').focus(); };
+  $('joinBtn').onclick = joinRoom;
+  $('nameInput').onkeydown = e=>{ if(e.key==='Enter'){ $('joinForm').classList.contains('hidden') ? createRoom() : joinRoom(); } };
+  $('codeInput').onkeydown = e=>{ if(e.key==='Enter') joinRoom(); };
+  $('micBtn').onclick = toggleMic;
+  $('screenBtn').onclick = toggleScreenShare;
+  $('chatBtn').onclick = toggleChat;
+  $('closeChatBtn').onclick = toggleChat;
+  $('leaveBtn').onclick = leaveRoom;
+  $('leaveBtn2').onclick = leaveRoom;
+  $('chatSendBtn').onclick = sendChat;
+  $('chatInput').onkeydown = e=>{ if(e.key==='Enter') sendChat(); };
+  $('roomCodeBtn').onclick = ()=>{ navigator.clipboard.writeText(state.roomCode).then(()=>toast('کد کپی شد','success')).catch(()=>toast('کد: '+state.roomCode,'info')); };
+  const params = new URLSearchParams(window.location.search);
+  if(params.get('room')){ $('codeInput').value = params.get('room'); $('joinForm').classList.remove('hidden'); }
+  $('nameInput').focus();
+});
+</script>
+</body>
+</html>
