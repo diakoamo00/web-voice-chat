@@ -263,9 +263,9 @@ function setupPeer(id){
       if(!resolved){ resolved = true; try{ state.peer && state.peer.destroy(); }catch(e){} reject(new Error('TIMEOUT')); }
     }, 15000);
     try{
-      // اتصال به سرور اختصاصی Render
+      // اتصال به سرور اختصاصی Cloudflare Worker
       state.peer = new Peer(id || undefined, {
-        host: 'peerjs-server-j8bk.onrender.com',
+        host: 'peer-proxy.zyz8dke6u1ms.workers.dev', 
         port: 443,
         path: '/',
         secure: true,
