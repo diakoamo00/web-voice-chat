@@ -56,8 +56,11 @@ body{font-family:Vazirmatn,-apple-system,sans-serif;background:var(--bg);color:v
 .room-main.sharing .participant{flex:0 0 auto}
 .participant{display:flex;flex-direction:column;align-items:center;gap:12px;width:140px;animation:fadeIn .3s}
 @keyframes fadeIn{from{opacity:0;transform:scale(.9)}to{opacity:1;transform:scale(1)}}
-.participant-avatar{width:120px;height:120px;border-radius:50%;background:linear-gradient(135deg,#26262f,#383a40);display:flex;align-items:center;justify-content:center;font-size:42px;font-weight:700;color:var(--text);position:relative;transition:all .3s;border:2px solid transparent}
-.participant.muted .participant-avatar::after{content:'🔇';position:absolute;bottom:0;left:0;font-size:18px;background:var(--danger);width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:2px solid var(--bg)}
+.participant-avatar{width:120px;height:120px;border-radius:50%;background:linear-gradient(135deg,#26262f,#383a40);display:flex;align-items:center;justify-content:center;font-size:42px;font-weight:700;color:var(--text);position:relative;transition:all .3s;border:2px solid transparent;overflow:hidden}
+.participant-avatar video{width:100%;height:100%;object-fit:cover;display:none;transform: scaleX(-1);}
+.participant.camera-on .participant-avatar video{display:block}
+.participant.camera-on .participant-avatar .initials-text{display:none}
+.participant.muted .participant-avatar::after{content:'🔇';position:absolute;bottom:0;left:0;font-size:18px;background:var(--danger);width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:2px solid var(--bg);z-index:2}
 .participant-name{font-size:14px;font-weight:500;text-align:center;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .participant-you{color:var(--muted);font-size:12px;font-weight:400}
 .room-main.sharing .participant-avatar{width:56px;height:56px;font-size:20px;border-width:1px}
@@ -167,6 +170,7 @@ body{font-family:Vazirmatn,-apple-system,sans-serif;background:var(--bg);color:v
   </aside>
   <footer class="control-bar">
     <button class="control-btn" id="micBtn"><span class="icon">🎤</span><span class="label">میکروفون</span></button>
+    <button class="control-btn" id="cameraBtn"><span class="icon">📷</span><span class="label">دوربین</span></button>
     <button class="control-btn" id="screenBtn"><span class="icon">🖥️</span><span class="label">صفحه</span></button>
     <button class="control-btn" id="chatBtn"><span class="icon">💬</span><span class="label">گفتگو</span></button>
     <button class="control-btn danger" id="leaveBtn2"><span class="icon">📞</span><span class="label">خروج</span></button>
@@ -179,13 +183,12 @@ body{font-family:Vazirmatn,-apple-system,sans-serif;background:var(--bg);color:v
 const $ = id => document.getElementById(id);
 const state = {
   peer:null, myId:'', myName:'', roomCode:'', isHost:false,
-  isMicOn:false, isScreenSharing:false, isChatOpen:false,
+  isMicOn:false, isCameraOn:false, isScreenSharing:false, isChatOpen:false,
   localStream:null, silentStream:null, screenStream:null,
   connections:new Map(), voiceCalls:new Map(), screenCalls:new Map(),
-  audioEls:new Map(), members:new Map()
+  audioEls:new Map(), members:new Map(), remoteStreams:new Map()
 };
 
-/* ============ ICE / TURN ============ */
 const TURN_USER = 'bb443acda7f0daa2ebe49a9d';
 const TURN_PASS = 'GWDnwMKtUlQKmHNj';
 
@@ -247,9 +250,12 @@ function getSilentStream(){
   }
   return state.silentStream;
 }
-const getSendStream = () => state.localStream || getSilentStream();
 
-/* ============ Peer ============ */
+function getSendStream() {
+  if (state.localStream) return state.localStream;
+  return getSilentStream();
+}
+
 function setupPeer(id){
   return new Promise((resolve,reject)=>{
     let resolved = false;
@@ -257,7 +263,16 @@ function setupPeer(id){
       if(!resolved){ resolved = true; try{ state.peer && state.peer.destroy(); }catch(e){} reject(new Error('TIMEOUT')); }
     }, 15000);
     try{
-      state.peer = new Peer(id || undefined, {config: ICE, debug: 1});
+      // اتصال به سرور اختصاصی Render
+      state.peer = new Peer(id || undefined, {
+        host: 'peerjs-server-j8bk.onrender.com',
+        port: 443,
+        path: '/',
+        secure: true,
+        config: ICE,
+        debug: 1
+      });
+      
       state.peer.on('open', pid => {
         if(resolved) return;
         resolved = true;
@@ -294,7 +309,6 @@ function setupPeer(id){
   });
 }
 
-/* ============ Room ============ */
 async function createRoom(){
   const name = $('nameInput').value.trim();
   if(!name){ toast('نام را وارد کنید','error'); $('nameInput').focus(); return; }
@@ -306,12 +320,12 @@ async function createRoom(){
   state.isHost = true;
   try{
     await setupPeer('r'+code);
-    state.members.set(state.myId,{name:state.myName,id:state.myId,micOn:false});
+    state.members.set(state.myId,{name:state.myName,id:state.myId,micOn:false,cameraOn:false});
     clearStatus();
     enterRoom();
     toast('اتاق ساخته شد ✅ کد را برای دوستانتان بفرستید','success',6000);
   }catch(e){
-    const msg = e.message==='TIMEOUT' ? 'اتصال به سرور برقرار نشد. اینترنت را بررسی کنید.' :
+    const msg = e.message==='TIMEOUT' ? 'اتصال به سرور برقرار نشد. (سرور رایگان ممکن است در حال بیدار شدن باشد، دوباره تلاش کنید)' :
                 e.message==='ID_TAKEN' ? 'این کد استفاده شده. دوباره کلیک کنید.' :
                 e.message==='NETWORK' ? 'سرور در دسترس نیست.' : 'خطا در ساخت اتاق.';
     setStatus(msg,'error'); toast(msg,'error',6000);
@@ -333,17 +347,17 @@ async function joinRoom(){
   const hostId = 'r'+code;
   try{
     await setupPeer(null);
-    state.members.set(state.myId,{name:state.myName,id:state.myId,micOn:false});
+    state.members.set(state.myId,{name:state.myName,id:state.myId,micOn:false,cameraOn:false});
     setStatus('در حال اتصال به میزبان...');
     const conn = state.peer.connect(hostId, {reliable: true});
     let fired = false;
     const t = setTimeout(()=>{
       fired = true;
       try{ conn.close(); }catch(e){}
-      const msg = 'میزبان پاسخ نداد. کد را بررسی کنید.';
+      const msg = 'میزبان پاسخ نداد. کد را بررسی کنید یا میزبان منتظر بماند تا سرور بیدار شود.';
       setStatus(msg,'error'); toast(msg,'error',6000);
       $('joinBtn').disabled = false;
-    }, 12000);
+    }, 15000);
     conn.on('open', ()=>{
       clearTimeout(t);
       if(fired) return;
@@ -374,7 +388,7 @@ function enterRoom(){
   const url = new URL(window.location);
   url.searchParams.set('room',state.roomCode);
   window.history.replaceState({},'',url);
-  broadcast({type:'mic-status',isOn:state.isMicOn});
+  broadcast({type:'media-status', isMicOn:state.isMicOn, isCameraOn:state.isCameraOn});
 }
 
 function attachHandlers(conn){
@@ -398,7 +412,7 @@ function handleData(conn, d){
   switch(d.type){
     case 'join':
       if(!state.isHost) return;
-      state.members.set(conn.peer,{name:d.name,id:conn.peer,micOn:false});
+      state.members.set(conn.peer,{name:d.name,id:conn.peer,micOn:false,cameraOn:false});
       const others=[];
       state.members.forEach((m,id)=>{ if(id!==conn.peer && id!==state.myId) others.push(m); });
       conn.send({type:'welcome',members:others,hostId:state.myId,hostName:state.myName});
@@ -409,14 +423,14 @@ function handleData(conn, d){
       break;
     case 'welcome':
       if(state.isHost) return;
-      state.members.set(d.hostId,{name:d.hostName,id:d.hostId,micOn:false});
+      state.members.set(d.hostId,{name:d.hostName,id:d.hostId,micOn:false,cameraOn:false});
       d.members.forEach(m=>{ if(!state.members.has(m.id)){ state.members.set(m.id,m); connectToPeer(m.id); } });
       callPeer(d.hostId);
       updateParticipants();
       break;
     case 'member-joined':
       if(!state.members.has(d.id)){
-        state.members.set(d.id,{name:d.name,id:d.id,micOn:false});
+        state.members.set(d.id,{name:d.name,id:d.id,micOn:false,cameraOn:false});
         callPeer(d.id);
         updateParticipants();
         addSystemChat(d.name+' وارد شد');
@@ -425,9 +439,9 @@ function handleData(conn, d){
     case 'chat':
       addChat(d.name,d.text,false);
       break;
-    case 'mic-status':
+    case 'media-status':
       const m = state.members.get(conn.peer);
-      if(m){ m.micOn = d.isOn; updateParticipants(); }
+      if(m){ m.micOn = d.isMicOn; m.cameraOn = d.isCameraOn; updateParticipants(); }
       break;
   }
 }
@@ -438,8 +452,8 @@ function callPeer(peerId){
   const call = state.peer.call(peerId, getSendStream(), {metadata:{type:'voice',name:state.myName}});
   if(!call) return;
   state.voiceCalls.set(peerId, call);
-  call.on('stream', s=>attachAudio(peerId, s));
-  call.on('close', ()=>{ if(state.voiceCalls.get(peerId)===call){ state.voiceCalls.delete(peerId); detachAudio(peerId); } });
+  call.on('stream', s=>handleRemoteStream(peerId, s));
+  call.on('close', ()=>{ if(state.voiceCalls.get(peerId)===call){ state.voiceCalls.delete(peerId); detachMedia(peerId); } });
   call.on('error', e=>console.error('call err:', e));
 }
 
@@ -451,24 +465,33 @@ function handleIncomingCall(call){
     call.on('close', ()=>{ state.screenCalls.delete(call.peer); removeScreenTile(call.peer); });
     updateParticipants();
   } else {
-    if(state.voiceCalls.has(call.peer)){ try{ state.voiceCalls.get(call.peer).close(); }catch(e){} detachAudio(call.peer); }
+    if(state.voiceCalls.has(call.peer)){ try{ state.voiceCalls.get(call.peer).close(); }catch(e){} detachMedia(call.peer); }
     call.answer(getSendStream());
     state.voiceCalls.set(call.peer, call);
-    call.on('stream', s=>attachAudio(call.peer, s));
-    call.on('close', ()=>{ if(state.voiceCalls.get(call.peer)===call){ state.voiceCalls.delete(call.peer); detachAudio(call.peer); } });
+    call.on('stream', s=>handleRemoteStream(call.peer, s));
+    call.on('close', ()=>{ if(state.voiceCalls.get(call.peer)===call){ state.voiceCalls.delete(call.peer); detachMedia(call.peer); } });
     updateParticipants();
   }
 }
 
-function attachAudio(peerId, stream){
+function handleRemoteStream(peerId, stream){
+  state.remoteStreams.set(peerId, stream);
   let el = state.audioEls.get(peerId);
   if(!el){ el = document.createElement('audio'); el.autoplay=true; document.body.appendChild(el); state.audioEls.set(peerId, el); }
   el.srcObject = stream;
   el.play().catch(()=>{});
+  
+  if(stream.getVideoTracks().length > 0){
+    const m = state.members.get(peerId);
+    if(m && !m.cameraOn){ m.cameraOn = true; }
+    updateParticipants();
+  }
 }
-function detachAudio(peerId){
+
+function detachMedia(peerId){
   const el = state.audioEls.get(peerId);
   if(el){ el.srcObject=null; el.remove(); state.audioEls.delete(peerId); }
+  state.remoteStreams.delete(peerId);
 }
 
 function handleDisconnect(peerId){
@@ -477,7 +500,7 @@ function handleDisconnect(peerId){
   state.members.delete(peerId);
   state.connections.delete(peerId);
   if(state.voiceCalls.has(peerId)){ try{ state.voiceCalls.get(peerId).close(); }catch(e){} state.voiceCalls.delete(peerId); }
-  detachAudio(peerId);
+  detachMedia(peerId);
   if(state.screenCalls.has(peerId)){ try{ state.screenCalls.get(peerId).close(); }catch(e){} state.screenCalls.delete(peerId); }
   removeScreenTile(peerId);
   if(member) addSystemChat(member.name+' خارج شد');
@@ -493,20 +516,34 @@ function broadcast(msg, exclude=null){
   });
 }
 
-async function toggleMic(){
-  if(state.isMicOn){
-    if(state.localStream){ state.localStream.getTracks().forEach(t=>t.stop()); state.localStream=null; }
-    state.isMicOn = false;
-  } else {
+async function updateMedia() {
+  if(state.localStream){ state.localStream.getTracks().forEach(t=>t.stop()); state.localStream=null; }
+  if(state.isMicOn || state.isCameraOn){
     try{
-      state.localStream = await navigator.mediaDevices.getUserMedia({audio:true});
-      state.isMicOn = true;
-    }catch(e){ toast('دسترسی به میکروفون رد شد','error'); return; }
+      state.localStream = await navigator.mediaDevices.getUserMedia({
+        audio: state.isMicOn,
+        video: state.isCameraOn
+      });
+    }catch(e){
+      toast('دسترسی به میکروفون/دوربین رد شد','error');
+      state.isMicOn = false;
+      state.isCameraOn = false;
+    }
   }
   state.members.forEach((_, id)=>{ if(id!==state.myId) callPeer(id); });
-  broadcast({type:'mic-status', isOn:state.isMicOn});
+  broadcast({type:'media-status', isMicOn:state.isMicOn, isCameraOn:state.isCameraOn});
   updateControls();
   updateParticipants();
+}
+
+async function toggleMic(){
+  state.isMicOn = !state.isMicOn;
+  await updateMedia();
+}
+
+async function toggleCamera(){
+  state.isCameraOn = !state.isCameraOn;
+  await updateMedia();
 }
 
 async function toggleScreenShare(){
@@ -591,18 +628,41 @@ function updateParticipants(){
   state.members.forEach((m, id)=>{
     const isMe = id===state.myId;
     const muted = isMe ? !state.isMicOn : m.micOn===false;
-    items.push(`<div class="participant ${muted?'muted':''}">
-      <div class="participant-avatar">${initials(m.name)}</div>
+    const camOn = isMe ? state.isCameraOn : m.cameraOn===true;
+    
+    items.push(`<div class="participant ${muted?'muted':''} ${camOn?'camera-on':''}" id="participant-${id}">
+      <div class="participant-avatar">
+        <span class="initials-text">${initials(m.name)}</span>
+        <video id="video-${id}" autoplay playsinline ${isMe?'muted':''}></video>
+      </div>
       <div class="participant-name">${esc(m.name)}${isMe?' <span class="participant-you">(شما)</span>':''}</div>
     </div>`);
   });
   $('participantsGrid').innerHTML = items.join('');
   $('memberCount').textContent = state.members.size;
+  
+  state.members.forEach((m, id)=>{
+    const isMe = id===state.myId;
+    const camOn = isMe ? state.isCameraOn : m.cameraOn===true;
+    if(camOn){
+      const v = $(`video-${id}`);
+      if(v){
+        if(isMe) v.srcObject = state.localStream;
+        else v.srcObject = state.remoteStreams.get(id);
+      }
+    }
+  });
 }
+
 function updateControls(){
   const mb = $('micBtn');
   mb.classList.toggle('active', state.isMicOn);
   mb.querySelector('.label').textContent = state.isMicOn ? 'قطع میکروفون' : 'میکروفون';
+  
+  const cb = $('cameraBtn');
+  cb.classList.toggle('active', state.isCameraOn);
+  cb.querySelector('.label').textContent = state.isCameraOn ? 'قطع دوربین' : 'دوربین';
+
   const sb = $('screenBtn');
   sb.classList.toggle('active', state.isScreenSharing);
   sb.querySelector('.label').textContent = state.isScreenSharing ? 'توقف اشتراک' : 'صفحه';
@@ -617,8 +677,9 @@ function leaveRoom(){
   state.connections.forEach(c=>{ try{ c.close(); }catch(e){} }); state.connections.clear();
   state.audioEls.forEach(el=>{ el.srcObject=null; el.remove(); }); state.audioEls.clear();
   if(state.peer){ try{ state.peer.destroy(); }catch(e){} state.peer=null; }
-  Object.assign(state,{myId:'',myName:'',roomCode:'',isHost:false,isMicOn:false,isScreenSharing:false,isChatOpen:false});
+  Object.assign(state,{myId:'',myName:'',roomCode:'',isHost:false,isMicOn:false,isCameraOn:false,isScreenSharing:false,isChatOpen:false});
   state.members.clear();
+  state.remoteStreams.clear();
   $('participantsGrid').innerHTML='';
   $('chatMessages').innerHTML='';
   $('screenShares').innerHTML='';
@@ -636,6 +697,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   $('nameInput').onkeydown = e=>{ if(e.key==='Enter'){ $('joinForm').classList.contains('hidden') ? createRoom() : joinRoom(); } };
   $('codeInput').onkeydown = e=>{ if(e.key==='Enter') joinRoom(); };
   $('micBtn').onclick = toggleMic;
+  $('cameraBtn').onclick = toggleCamera;
   $('screenBtn').onclick = toggleScreenShare;
   $('chatBtn').onclick = toggleChat;
   $('closeChatBtn').onclick = toggleChat;
