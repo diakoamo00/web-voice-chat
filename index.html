@@ -575,18 +575,95 @@ input, textarea, select { font-family: inherit; outline: none; }
 /* ============== VIDEO GRID ============== */
 .grid {
   flex: 1;
-  padding: 20px;
+  padding: 16px;
   display: grid;
-  gap: 14px;
+  gap: 12px;
   grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-  align-content: center;
+  align-content: start;
   overflow-y: auto;
 }
-.grid:has(.tile:nth-child(1):last-child) { grid-template-columns: 1fr; max-width: 900px; margin: 0 auto; width: 100%; }
-.grid:has(.tile:nth-child(2):last-child) { grid-template-columns: repeat(2, 1fr); }
-.grid:has(.tile:nth-child(3):last-child) { grid-template-columns: repeat(2, 1fr); }
-.grid:has(.tile:nth-child(4):last-child) { grid-template-columns: repeat(2, 1fr); }
-.grid:has(.tile:nth-child(5)):not(:has(.tile:nth-child(7))) { grid-template-columns: repeat(3, 1fr); }
+/* 1 tile: full width */
+.grid:has(.tile:nth-child(1):last-child) {
+  grid-template-columns: 1fr;
+  max-width: 1100px;
+  margin: 0 auto;
+  width: 100%;
+  align-content: center;
+}
+/* 2 tiles: side by side */
+.grid:has(.tile:nth-child(2):last-child) { grid-template-columns: repeat(2, 1fr); max-width: 1400px; margin: 0 auto; width: 100%; align-content: center; }
+/* 3-4 tiles: 2x2 grid */
+.grid:has(.tile:nth-child(3)):not(:has(.tile:nth-child(5))) { grid-template-columns: repeat(2, 1fr); max-width: 1200px; margin: 0 auto; width: 100%; align-content: center; }
+/* 5-6 tiles: 3 columns */
+.grid:has(.tile:nth-child(5)):not(:has(.tile:nth-child(8))) { grid-template-columns: repeat(3, 1fr); max-width: 1500px; margin: 0 auto; width: 100%; }
+/* 7+ tiles: 4 columns */
+.grid:has(.tile:nth-child(7)) { grid-template-columns: repeat(4, 1fr); }
+
+/* ============== SCREEN SHARE LAYOUT ============== */
+/* When there's a screen share tile, it takes full width on top, others below */
+.grid.has-screen-share {
+  grid-template-columns: 1fr !important;
+  max-width: 1600px !important;
+  margin: 0 auto !important;
+  width: 100% !important;
+  grid-template-rows: auto;
+}
+.grid.has-screen-share .tile.screen-share {
+  grid-column: 1 / -1;
+  width: 100%;
+  min-height: 400px;
+  aspect-ratio: 16/9;
+}
+/* With 1 screen share + others: layout as a big tile + small thumbnails below */
+.grid.has-screen-share.has-other-tiles {
+  display: grid;
+  grid-template-columns: 1fr !important;
+  grid-template-rows: 1fr auto !important;
+  gap: 12px;
+}
+.grid.has-screen-share.has-other-tiles .tile.screen-share {
+  grid-column: 1;
+  grid-row: 1;
+  aspect-ratio: 16/9;
+  min-height: 50vh;
+}
+.grid.has-screen-share.has-other-tiles .tile:not(.screen-share) {
+  grid-column: 1;
+  grid-row: 2;
+  aspect-ratio: 16/9;
+  min-height: 100px;
+}
+/* Thumbnails row */
+.grid.has-screen-share.has-other-tiles .thumbnails-row,
+.grid.has-screen-share.has-other-tiles > .tile:not(.screen-share):not(:first-of-type) {
+  /* handled by JS container */
+}
+
+/* Multiple screen shares - newer one is bigger */
+.grid.has-screen-share.has-multiple-screens {
+  grid-template-columns: 1fr !important;
+  grid-template-rows: 3fr 1fr !important;
+}
+.grid.has-screen-share.has-multiple-screens .tile.screen-share.latest-screen {
+  grid-column: 1;
+  grid-row: 1;
+  min-height: 55vh;
+  aspect-ratio: auto;
+  height: 100%;
+}
+.grid.has-screen-share.has-multiple-screens .tile.screen-share:not(.latest-screen) {
+  grid-column: 1;
+  grid-row: 2;
+  min-height: 150px;
+  aspect-ratio: 16/9;
+  height: 100%;
+}
+/* Single screen share - large */
+.grid.has-screen-share:not(.has-multiple-screens) .tile.screen-share {
+  grid-column: 1 / -1;
+  min-height: 60vh;
+  aspect-ratio: 16/9;
+}
 
 .tile {
   position: relative;
@@ -598,20 +675,40 @@ input, textarea, select { font-family: inherit; outline: none; }
   justify-content: center;
   aspect-ratio: 16/9;
   border: 1px solid var(--border);
-  transition: var(--transition);
+  transition: border-color 0.2s, box-shadow 0.2s, transform 0.3s;
+  min-height: 120px;
 }
 .tile.speaking { border-color: var(--success); box-shadow: 0 0 0 3px var(--success-soft); }
+.tile.screen-share {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 2px var(--primary-soft), 0 10px 40px rgba(99, 102, 241, 0.15);
+}
+.tile.screen-share .screen-share-badge {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  background: var(--primary);
+  color: white;
+  padding: 4px 10px;
+  border-radius: 12px;
+  font-size: 11px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  z-index: 5;
+}
 .tile video {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
   display: none;
   background: #000;
   transform: scaleX(-1);
 }
 .tile.remote video { transform: none; }
-.tile.cam-on video { display: block; }
-.tile.cam-on .avatar-container { display: none; }
+.tile.cam-on video, .tile.screen-share video { display: block; }
+.tile.cam-on .avatar-container, .tile.screen-share .avatar-container { display: none; }
 .avatar-container {
   width: 90px;
   height: 90px;
@@ -646,8 +743,9 @@ input, textarea, select { font-family: inherit; outline: none; }
   align-items: center;
   gap: 5px;
   max-width: calc(100% - 20px);
+  z-index: 5;
 }
-.name-tag span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 120px; }
+.name-tag span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 160px; }
 .mic-status { color: var(--danger); display: flex; align-items: center; }
 .mic-status.on { display: none; }
 
@@ -661,6 +759,58 @@ input, textarea, select { font-family: inherit; outline: none; }
   border-radius: 12px;
   font-size: 10px;
   font-weight: 700;
+  z-index: 5;
+}
+.tile.screen-share .tile-self-badge { display: none; }
+
+/* Fullscreen button for screen share tiles */
+.tile-fullscreen-btn {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  background: rgba(0,0,0,0.6);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  cursor: pointer;
+  transition: var(--transition);
+  z-index: 5;
+}
+.tile.screen-share .tile-fullscreen-btn { display: flex; }
+.tile-fullscreen-btn:hover { background: var(--primary); }
+
+/* Fullscreen mode */
+.tile.fullscreen {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  border-radius: 0;
+  border: none;
+  margin: 0;
+  aspect-ratio: auto;
+  width: 100vw;
+  height: 100vh;
+  background: #000;
+}
+.tile.fullscreen video { object-fit: contain; }
+
+/* Thumbnails row at bottom when in screen share mode */
+.thumbnails-row {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 6px 0;
+}
+.thumbnails-row .tile {
+  flex: 0 0 200px;
+  aspect-ratio: 16/9;
+  min-height: 100px;
 }
 
 /* ============== CONTROLS ============== */
@@ -1564,12 +1714,15 @@ let peers = {};
 let dataChannels = {};
 let audioContexts = {};
 let isMicOn = true, isCamOn = false, isScreenSharing = false;
-let globalIceQueue = [];
+let globalIceQueue = {};
 let callStartTime = null;
 let callTimerInterval = null;
 let typingTimeout = null;
 let isTyping = false;
 let unreadChatCount = 0;
+let screenShareStreams = {}; // peerId -> stream for tracking remote screen shares
+let latestScreenShareId = null; // ID of the latest screen share tile
+let fullscreenTileId = null; // ID of tile in fullscreen mode
 
 // ============== UTILITIES ==============
 function toPersianDigits(s) {
@@ -2028,6 +2181,7 @@ function leaveRoom() {
     try {
       publish({ type: 'leave', from: myId, name: currentUser.name });
       publish({ type: 'bye', from: myId }, false);
+      publish({ type: 'screen-share-status', from: myId, on: false }, false);
       mqttClient.publish(presenceTopic, '', { qos: 1, retain: true });
     } catch(e) {}
     mqttClient.end();
@@ -2040,6 +2194,7 @@ function leaveRoom() {
   if(localStream) { localStream.getTracks().forEach(t => t.stop()); localStream = null; }
 
   peers = {}; dataChannels = {}; audioContexts = {}; globalIceQueue = {};
+  screenShareStreams = {}; latestScreenShareId = null; fullscreenTileId = null;
   isMicOn = true; isCamOn = false; isScreenSharing = false;
   updateMicUI();
   updateCamUI();
@@ -2178,6 +2333,10 @@ function connectMQTT() {
           isMicOn: isMicOn,
           isCamOn: isCamOn
         }, true, msg.from);
+        // Also send our screen share status if active
+        if(isScreenSharing) {
+          publish({ type: 'screen-share-status', from: myId, on: true, name: currentUser.name }, true, msg.from);
+        }
         break;
 
       case 'here':
@@ -2219,6 +2378,10 @@ function connectMQTT() {
 
       case 'cam-status':
         updatePeerCamStatus(msg.from, msg.on);
+        break;
+
+      case 'screen-share-status':
+        updatePeerScreenShareStatus(msg.from, msg.on, msg.name);
         break;
 
       case 'heartbeat':
@@ -2265,6 +2428,51 @@ function updatePeerCamStatus(peerId, isOn) {
   if(tile) tile.classList.toggle('cam-on', isOn);
 }
 
+function updatePeerScreenShareStatus(peerId, isOn, name) {
+  if(isOn) {
+    // Mark this peer as screen sharing - tile will be styled when video track arrives
+    console.log('[DiyaChat] 🖥️ کاربر', peerId, 'شیر اسکرین شروع کرد');
+    screenShareStreams[peerId] = true;
+    latestScreenShareId = peerId;
+
+    // If tile already exists (video track may have arrived before this message),
+    // mark it as screen share now
+    const tile = document.getElementById('tile-' + peerId);
+    if(tile) {
+      tile.classList.add('screen-share', 'latest-screen');
+      // Add badge if not exists
+      if(!tile.querySelector('.screen-share-badge')) {
+        const tileName = tile.dataset.name || name || 'کاربر';
+        const badge = document.createElement('div');
+        badge.className = 'screen-share-badge';
+        badge.innerHTML = `
+          <svg class="icon-sm" viewBox="0 0 24 24" style="width:12px;height:12px"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect><line x1="8" y1="21" x2="16" y2="21"></line><line x1="12" y1="17" x2="12" y2="21"></line></svg>
+          اشتراک صفحه: ${escapeHtml(tileName)}
+        `;
+        tile.appendChild(badge);
+      }
+    }
+    updateGridLayout();
+  } else {
+    console.log('[DiyaChat] 🖥️ کاربر', peerId, 'شیر اسکرین متوقف کرد');
+    delete screenShareStreams[peerId];
+    if(latestScreenShareId === peerId) {
+      // Find next screen share
+      const remaining = Object.keys(screenShareStreams);
+      latestScreenShareId = remaining.length > 0 ? remaining[remaining.length - 1] : null;
+    }
+    // Remove screen-share class from tile
+    const tile = document.getElementById('tile-' + peerId);
+    if(tile) {
+      tile.classList.remove('screen-share', 'latest-screen');
+      // Remove badge
+      const badge = tile.querySelector('.screen-share-badge');
+      if(badge) badge.remove();
+    }
+    updateGridLayout();
+  }
+}
+
 function updateConnectionStatus(status) {
   const indicator = document.getElementById('connection-indicator');
   const dot = indicator.querySelector('.dot');
@@ -2307,6 +2515,7 @@ function createPeerConnection(peerId, name, avatar) {
 
   pc.onicecandidate = (e) => {
     if(e.candidate) {
+      // Trickle ICE - send immediately for faster connection
       publish({ type: 'ice', from: myId, candidate: e.candidate }, true, peerId);
     }
   };
@@ -2327,13 +2536,58 @@ function createPeerConnection(peerId, name, avatar) {
   };
 
   pc.ontrack = (e) => {
-    console.log('[DiyaChat] 🎵 track دریافت شد از', peerId, '- kind:', e.track.kind, '- streams:', e.streams.length);
+    console.log('[DiyaChat] 🎵 track دریافت شد از', peerId, '- kind:', e.track.kind, '- label:', e.track.label, '- streams:', e.streams.length);
+
     const stream = e.streams[0] || new MediaStream([e.track]);
+
+    // Detect if this is a screen share track.
+    // Multiple detection methods:
+    // 1. Check our local state (set via screen-share-status message from peer)
+    // 2. Check track label for screen-related keywords
+    // 3. Check track settings/contentHint
+    const labelLower = (e.track.label || '').toLowerCase();
+    const isScreenShareByLabel = labelLower.includes('screen') ||
+      labelLower.includes('display') ||
+      labelLower.includes('monitor') ||
+      labelLower.includes('webcam') === false && labelLower.includes('پنجره') ||
+      labelLower.includes('اشتراک');
+    // Also check if we received a screen-share-status message from this peer
+    const isScreenShareByState = !!screenShareStreams[peerId];
+    // Check contentHint
+    const isScreenShareByHint = e.track.contentHint === 'text' || e.track.contentHint === 'detail';
+    const isScreenShare = (isScreenShareByLabel || isScreenShareByState || isScreenShareByHint) && e.track.kind === 'video';
+
+    if(isScreenShare) {
+      console.log('[DiyaChat] 🖥️ این track شیر اسکرین است (label: ' + e.track.label + ', state: ' + isScreenShareByState + ', hint: ' + e.track.contentHint + ')');
+      screenShareStreams[peerId] = stream;
+      latestScreenShareId = peerId;
+    }
+
     addTile(peerId, name, avatar, false);
-    updateTileVideo(peerId, stream);
+    updateTileVideo(peerId, stream, isScreenShare);
+
     if(e.track.kind === 'audio') {
       setupSpeakingDetection(peerId, stream);
     }
+
+    // Handle track ended (e.g., screen share stopped)
+    e.track.onended = () => {
+      console.log('[DiyaChat] track پایان یافت از', peerId, ':', e.track.kind);
+      if(isScreenShare) {
+        delete screenShareStreams[peerId];
+        if(latestScreenShareId === peerId) {
+          const remaining = Object.keys(screenShareStreams);
+          latestScreenShareId = remaining.length > 0 ? remaining[remaining.length - 1] : null;
+        }
+        const tile = document.getElementById('tile-' + peerId);
+        if(tile) {
+          tile.classList.remove('screen-share', 'latest-screen');
+          const badge = tile.querySelector('.screen-share-badge');
+          if(badge) badge.remove();
+        }
+        updateGridLayout();
+      }
+    };
   };
 
   pc.ondatachannel = (e) => setupDataChannel(peerId, e.channel);
@@ -2351,6 +2605,31 @@ function createPeerConnection(peerId, name, avatar) {
   return pc;
 }
 
+// Helper: wait for ICE gathering to complete, with timeout
+// This significantly speeds up connection by sending offer only when ICE is ready
+function waitForIceGathering(pc, timeoutMs = 500) {
+  return new Promise((resolve) => {
+    if(pc.iceGatheringState === 'complete') {
+      resolve();
+      return;
+    }
+    let timer = null;
+    const checkState = () => {
+      if(pc.iceGatheringState === 'complete') {
+        if(timer) clearTimeout(timer);
+        pc.removeEventListener('icegatheringstatechange', checkState);
+        resolve();
+      }
+    };
+    pc.addEventListener('icegatheringstatechange', checkState);
+    // Timeout - send what we have (trickle ICE will handle the rest)
+    timer = setTimeout(() => {
+      pc.removeEventListener('icegatheringstatechange', checkState);
+      resolve();
+    }, timeoutMs);
+  });
+}
+
 async function createOffer(peerId, name, avatar) {
   try {
     if(peers[peerId] && peers[peerId].negotiating) {
@@ -2365,7 +2644,12 @@ async function createOffer(peerId, name, avatar) {
 
     const offer = await pc.createOffer();
     await pc.setLocalDescription(offer);
-    console.log('[DiyaChat] 📤 ارسال Offer به', peerId);
+
+    // Wait briefly for ICE gathering to make the offer more complete
+    // This reduces round-trips and speeds up connection
+    await waitForIceGathering(pc, 500);
+
+    console.log('[DiyaChat] 📤 ارسال Offer به', peerId, '(ICE:', pc.iceGatheringState + ')');
     publish({
       type: 'offer',
       from: myId,
@@ -2410,7 +2694,11 @@ async function handleOffer(peerId, sdp, name, avatar) {
 
     const answer = await pc.createAnswer();
     await pc.setLocalDescription(answer);
-    console.log('[DiyaChat] 📤 ارسال Answer به', peerId);
+
+    // Wait briefly for ICE gathering
+    await waitForIceGathering(pc, 500);
+
+    console.log('[DiyaChat] 📤 ارسال Answer به', peerId, '(ICE:', pc.iceGatheringState + ')');
     publish({ type: 'answer', from: myId, sdp: pc.localDescription }, true, peerId);
     if(peers[peerId]) peers[peerId].negotiating = false;
   } catch(e) {
@@ -2476,12 +2764,20 @@ function removePeer(peerId, name) {
   }
   if(dataChannels[peerId]) delete dataChannels[peerId];
   if(audioContexts[peerId]) { try { audioContexts[peerId].close(); } catch(e){} delete audioContexts[peerId]; }
+  if(screenShareStreams[peerId]) {
+    delete screenShareStreams[peerId];
+    if(latestScreenShareId === peerId) {
+      const remaining = Object.keys(screenShareStreams);
+      latestScreenShareId = remaining.length > 0 ? remaining[remaining.length - 1] : null;
+    }
+  }
   const el = document.getElementById('tile-' + peerId);
   if(el) el.remove();
   addSystemChat(name + ' خارج شد');
+  updateGridLayout();
 }
 
-// ============== TILES (with dedicated audio) ==============
+// ============== TILES (with dedicated audio + screen share support) ==============
 function addTile(id, name, avatar, isLocal, initialMic = true, initialCam = false) {
   let tile = document.getElementById('tile-' + id);
   if(tile) return;
@@ -2490,6 +2786,7 @@ function addTile(id, name, avatar, isLocal, initialMic = true, initialCam = fals
   tile.className = 'tile ' + (isLocal ? 'local' : 'remote');
   if(initialCam) tile.classList.add('cam-on');
   tile.id = 'tile-' + id;
+  tile.dataset.name = name;
 
   let avatarStyle, avatarContent;
   if(avatar) {
@@ -2512,6 +2809,9 @@ function addTile(id, name, avatar, isLocal, initialMic = true, initialCam = fals
       <span>${escapeHtml(name)}${isLocal ? ' (شما)' : ''}</span>
       <svg class="icon-sm mic-status ${micClass}" viewBox="0 0 24 24"><line x1="1" y1="1" x2="23" y2="23"></line><path d="M9 9v3a3 3 0 0 0 5.12 2.12M15 9.34V4a3 3 0 0 0-5.94-.6"></path><path d="M17 16.95A7 7 0 0 1 5 12v-2m14 0v2a7 7 0 0 1-.11 1.23"></path><line x1="12" y1="19" x2="12" y2="23"></line><line x1="8" y1="23" x2="16" y2="23"></line></svg>
     </div>
+    <button class="tile-fullscreen-btn" onclick="toggleTileFullscreen('${id}')" title="فول اسکرین">
+      <svg class="icon-sm" viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"></path></svg>
+    </button>
   `;
   document.getElementById('video-grid').appendChild(tile);
 
@@ -2520,9 +2820,11 @@ function addTile(id, name, avatar, isLocal, initialMic = true, initialCam = fals
     v.srcObject = localStream;
     v.play().catch(() => {});
   }
+
+  updateGridLayout();
 }
 
-function updateTileVideo(peerId, stream) {
+function updateTileVideo(peerId, stream, isScreenShare = false) {
   const tile = document.getElementById('tile-' + peerId);
   if(!tile) {
     console.warn('[DiyaChat] tile پیدا نشد برای', peerId);
@@ -2556,15 +2858,107 @@ function updateTileVideo(peerId, stream) {
     });
   }
 
+  // Apply screen share styling if this is a screen share
+  if(isScreenShare) {
+    tile.classList.add('screen-share');
+    if(latestScreenShareId === peerId) {
+      tile.classList.add('latest-screen');
+    }
+    // Add screen share badge if not exists
+    if(!tile.querySelector('.screen-share-badge')) {
+      const badge = document.createElement('div');
+      badge.className = 'screen-share-badge';
+      const name = tile.dataset.name || 'کاربر';
+      badge.innerHTML = `
+        <svg class="icon-sm" viewBox="0 0 24 24" style="width:12px;height:12px"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect><line x1="8" y1="21" x2="16" y2="21"></line><line x1="12" y1="17" x2="12" y2="21"></line></svg>
+        اشتراک صفحه: ${escapeHtml(name)}
+      `;
+      tile.appendChild(badge);
+    }
+  }
+
   const vTrack = stream.getVideoTracks()[0];
   if(vTrack && vTrack.enabled) {
     tile.classList.add('cam-on');
-  } else {
+  } else if(!isScreenShare) {
     tile.classList.remove('cam-on');
   }
 
-  console.log('[DiyaChat] stream تنظیم شد برای tile', peerId, '- audio tracks:', stream.getAudioTracks().length, '- video tracks:', stream.getVideoTracks().length);
+  console.log('[DiyaChat] stream تنظیم شد برای tile', peerId, '- audio:', stream.getAudioTracks().length, '- video:', stream.getVideoTracks().length, '- screenShare:', isScreenShare);
+
+  updateGridLayout();
 }
+
+// Update grid layout based on screen shares
+function updateGridLayout() {
+  const grid = document.getElementById('video-grid');
+  if(!grid) return;
+
+  const screenShareTiles = grid.querySelectorAll('.tile.screen-share');
+  const otherTiles = grid.querySelectorAll('.tile:not(.screen-share)');
+
+  if(screenShareTiles.length > 0) {
+    grid.classList.add('has-screen-share');
+    if(otherTiles.length > 0) {
+      grid.classList.add('has-other-tiles');
+    } else {
+      grid.classList.remove('has-other-tiles');
+    }
+
+    // Mark if multiple screen shares
+    if(screenShareTiles.length > 1) {
+      grid.classList.add('has-multiple-screens');
+    } else {
+      grid.classList.remove('has-multiple-screens');
+    }
+
+    // Mark the latest screen share
+    grid.querySelectorAll('.tile.screen-share').forEach(t => {
+      const tileId = t.id.replace('tile-', '');
+      if(tileId === latestScreenShareId) {
+        t.classList.add('latest-screen');
+      } else {
+        t.classList.remove('latest-screen');
+      }
+    });
+  } else {
+    grid.classList.remove('has-screen-share', 'has-other-tiles', 'has-multiple-screens');
+  }
+}
+
+// Toggle fullscreen for a tile
+function toggleTileFullscreen(tileId) {
+  const tile = document.getElementById('tile-' + tileId);
+  if(!tile) return;
+
+  if(tile.classList.contains('fullscreen')) {
+    // Exit fullscreen
+    tile.classList.remove('fullscreen');
+    fullscreenTileId = null;
+    // Restore icon
+    const btn = tile.querySelector('.tile-fullscreen-btn svg');
+    if(btn) {
+      btn.innerHTML = '<path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"></path>';
+    }
+  } else {
+    // Enter fullscreen
+    document.querySelectorAll('.tile.fullscreen').forEach(t => t.classList.remove('fullscreen'));
+    tile.classList.add('fullscreen');
+    fullscreenTileId = tileId;
+    // Change icon to exit fullscreen
+    const btn = tile.querySelector('.tile-fullscreen-btn svg');
+    if(btn) {
+      btn.innerHTML = '<path d="M18 6L6 18M6 6l12 12"></path>';
+    }
+  }
+}
+
+// Exit fullscreen on Escape
+document.addEventListener('keydown', (e) => {
+  if(e.key === 'Escape' && fullscreenTileId) {
+    toggleTileFullscreen(fullscreenTileId);
+  }
+});
 
 function setupSpeakingDetection(peerId, stream) {
   try {
@@ -2771,6 +3165,25 @@ function updateMicUI() {
   }
 }
 
+// High quality camera constraints
+function getCameraConstraints() {
+  return appSettings.hd ? {
+    video: {
+      width: { ideal: 1280, max: 1920 },
+      height: { ideal: 720, max: 1080 },
+      frameRate: { ideal: 30, max: 60 },
+      aspectRatio: { ideal: 16/9 },
+      facingMode: 'user'
+    }
+  } : {
+    video: {
+      width: { ideal: 640 },
+      height: { ideal: 480 },
+      frameRate: { ideal: 24 }
+    }
+  };
+}
+
 async function toggleCam() {
   if(!localStream) return;
   const tile = document.getElementById('tile-' + myId);
@@ -2787,12 +3200,15 @@ async function toggleCam() {
       existingTrack.enabled = true;
     } else {
       try {
-        const constraints = appSettings.hd
-          ? { video: { width: { ideal: 1280 }, height: { ideal: 720 } } }
-          : { video: { width: { ideal: 640 }, height: { ideal: 480 } } };
+        const constraints = getCameraConstraints();
         const stream = await navigator.mediaDevices.getUserMedia(constraints);
         const newTrack = stream.getVideoTracks()[0];
+
+        // Set encoding parameters for higher quality
+        console.log('[DiyaChat] 📹 دوربین با کیفیت:', newTrack.getSettings());
+
         localStream.addTrack(newTrack);
+        // Add to all existing peers with high-quality encoding
         for(const id in peers) {
           try {
             const pc = peers[id].pc;
@@ -2800,9 +3216,13 @@ async function toggleCam() {
             if(sender) {
               await sender.replaceTrack(newTrack);
             } else {
-              pc.addTrack(newTrack, localStream);
+              const newSender = pc.addTrack(newTrack, localStream);
+              // Set high bitrate encoding parameters
+              setHighQualityEncoding(newSender);
+              // Renegotiate
               const offer = await pc.createOffer();
               await pc.setLocalDescription(offer);
+              await waitForIceGathering(pc, 500);
               publish({ type: 'offer', from: myId, sdp: pc.localDescription, name: currentUser.name, avatar: currentUser.avatar }, true, id);
             }
           } catch(e) { console.error('[DiyaChat] Cam addTrack خطا:', e); }
@@ -2823,6 +3243,46 @@ async function toggleCam() {
     updateCamUI();
   }
   publish({ type: 'cam-status', from: myId, on: isCamOn }, false);
+}
+
+// Set high quality encoding parameters on a RTCRtpSender
+function setHighQualityEncoding(sender) {
+  if(!sender || !sender.getParameters) return;
+  try {
+    const params = sender.getParameters();
+    if(!params.encodings || params.encodings.length === 0) {
+      params.encodings = [{}];
+    }
+    // High quality settings
+    params.encodings[0].maxBitrate = 2_500_000; // 2.5 Mbps for 1080p
+    params.encodings[0].maxFramerate = 30;
+    params.degradationPreference = 'maintain-resolution';
+    sender.setParameters(params).then(() => {
+      console.log('[DiyaChat] ✅ encoding با کیفیت بالا تنظیم شد');
+    }).catch(e => console.warn('[DiyaChat] خطا در setParameters:', e));
+  } catch(e) {
+    console.warn('[DiyaChat] setHighQualityEncoding ناموفق:', e);
+  }
+}
+
+// Set screen share high quality encoding (higher than camera)
+function setScreenShareEncoding(sender) {
+  if(!sender || !sender.getParameters) return;
+  try {
+    const params = sender.getParameters();
+    if(!params.encodings || params.encodings.length === 0) {
+      params.encodings = [{}];
+    }
+    // Very high quality for screen share - 5 Mbps for crisp text
+    params.encodings[0].maxBitrate = 5_000_000;
+    params.encodings[0].maxFramerate = 30;
+    params.degradationPreference = 'maintain-resolution';
+    sender.setParameters(params).then(() => {
+      console.log('[DiyaChat] ✅ screen share encoding با کیفیت بالا تنظیم شد');
+    }).catch(e => console.warn('[DiyaChat] خطا در setParameters:', e));
+  } catch(e) {
+    console.warn('[DiyaChat] setScreenShareEncoding ناموفق:', e);
+  }
 }
 
 function updateCamUI() {
@@ -2853,41 +3313,100 @@ async function toggleScreenShare() {
     }
     isScreenSharing = false;
     btn.classList.remove('active');
+
+    // Notify others
+    publish({ type: 'screen-share-status', from: myId, on: false }, false);
+
+    // Restore local tile
     const tile = document.getElementById('tile-' + myId);
-    if(tile && isCamOn) {
-      tile.querySelector('video').srcObject = localStream;
-      tile.classList.add('cam-on');
-    } else if(tile) {
-      tile.classList.remove('cam-on');
+    if(tile) {
+      tile.classList.remove('screen-share', 'latest-screen');
+      const badge = tile.querySelector('.screen-share-badge');
+      if(badge) badge.remove();
+      if(isCamOn) {
+        tile.querySelector('video').srcObject = localStream;
+        tile.classList.add('cam-on');
+      } else {
+        tile.classList.remove('cam-on');
+      }
     }
+    updateGridLayout();
     return;
   }
 
   try {
+    // High quality screen share constraints
     screenStream = await navigator.mediaDevices.getDisplayMedia({
-      video: { cursor: 'always' },
-      audio: true
+      video: {
+        cursor: 'always',
+        width: { ideal: 1920, max: 3840 },
+        height: { ideal: 1080, max: 2160 },
+        frameRate: { ideal: 30, max: 60 },
+        aspectRatio: { ideal: 16/9 }
+      },
+      audio: {
+        echoCancellation: true,
+        noiseSuppression: true,
+        autoGainControl: true
+      }
     });
+
     const screenTrack = screenStream.getVideoTracks()[0];
+    console.log('[DiyaChat] 🖥️ شیر اسکرین با کیفیت:', screenTrack.getSettings());
+
+    // Mark our own tile as screen share
     const tile = document.getElementById('tile-' + myId);
     if(tile) {
-      tile.querySelector('video').srcObject = screenStream;
+      tile.classList.add('screen-share', 'latest-screen');
+      tile.dataset.name = currentUser.name;
+      // Add screen share badge
+      if(!tile.querySelector('.screen-share-badge')) {
+        const badge = document.createElement('div');
+        badge.className = 'screen-share-badge';
+        badge.innerHTML = `
+          <svg class="icon-sm" viewBox="0 0 24 24" style="width:12px;height:12px"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect><line x1="8" y1="21" x2="16" y2="21"></line><line x1="12" y1="17" x2="12" y2="21"></line></svg>
+          اشتراک صفحه: شما
+        `;
+        tile.appendChild(badge);
+      }
+      const video = tile.querySelector('video');
+      video.srcObject = screenStream;
+      video.play().catch(() => {});
       tile.classList.add('cam-on');
     }
+
     isScreenSharing = true;
     btn.classList.add('active');
+    latestScreenShareId = myId;
+    screenShareStreams[myId] = screenStream;
 
+    // Add to all peers with high quality encoding
     for(const id in peers) {
       try {
         const pc = peers[id].pc;
         const sender = pc.getSenders().find(s => s.track && s.track.kind === 'video');
-        if(sender) await sender.replaceTrack(screenTrack);
-        else pc.addTrack(screenTrack, screenStream);
+        if(sender) {
+          await sender.replaceTrack(screenTrack);
+          setScreenShareEncoding(sender);
+        } else {
+          const newSender = pc.addTrack(screenTrack, screenStream);
+          setScreenShareEncoding(newSender);
+          // Renegotiate
+          const offer = await pc.createOffer();
+          await pc.setLocalDescription(offer);
+          await waitForIceGathering(pc, 500);
+          publish({ type: 'offer', from: myId, sdp: pc.localDescription, name: currentUser.name, avatar: currentUser.avatar }, true, id);
+        }
       } catch(e) { console.error(e); }
     }
 
+    // Notify others
+    publish({ type: 'screen-share-status', from: myId, on: true, name: currentUser.name }, false);
+
+    updateGridLayout();
+
     screenTrack.onended = () => { if(isScreenSharing) toggleScreenShare(); };
-    toast('اشتراک صفحه شروع شد', 'success');
+    toast('اشتراک صفحه با کیفیت بالا شروع شد', 'success');
   } catch(e) {
     if(e.name !== 'NotAllowedError') {
       console.error(e);
