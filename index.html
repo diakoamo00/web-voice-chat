@@ -1991,8 +1991,6 @@ async function enterRoom() {
   document.getElementById('room-screen').classList.remove('hidden');
 
   updateConnectionStatus('connecting');
-
-  // Initialize call timer
   callStartTime = null;
 
   try {
@@ -2005,8 +2003,9 @@ async function enterRoom() {
       video: false
     };
     localStream = await navigator.mediaDevices.getUserMedia(constraints);
+    console.log('[DiyaChat] ✅ میکروفون دریافت شد، ترک‌ها:', localStream.getTracks().map(t => t.kind + ':' + t.enabled));
   } catch(e) {
-    console.warn('Mic access denied:', e);
+    console.warn('[DiyaChat] ❌ دسترسی میکروفون رد شد:', e);
     toast('دسترسی به میکروفون رد شد - بدون صدا ادامه می‌دهیم', 'warning');
     localStream = new MediaStream();
   }
@@ -2018,18 +2017,17 @@ async function enterRoom() {
 }
 
 function leaveRoom() {
-  // Calculate call duration
   if(callStartTime) {
     const duration = Math.floor((Date.now() - callStartTime) / 1000);
     addHistory(roomCode, Object.keys(peers).length + 1, duration);
   }
 
-  if(callTimerInterval) { clearInterval(callTimerInterval); callTimerInterval = null; }
+  if(heartbeatInterval) { clearInterval(heartbeatInterval); heartbeatInterval = null; }
 
   if(mqttClient) {
     try {
       publish({ type: 'leave', from: myId, name: currentUser.name });
-      // Clean retained presence
+      publish({ type: 'bye', from: myId }, false);
       mqttClient.publish(presenceTopic, '', { qos: 1, retain: true });
     } catch(e) {}
     mqttClient.end();
@@ -2041,7 +2039,7 @@ function leaveRoom() {
   if(screenStream) { screenStream.getTracks().forEach(t => t.stop()); screenStream = null; }
   if(localStream) { localStream.getTracks().forEach(t => t.stop()); localStream = null; }
 
-  peers = {}; dataChannels = {}; audioContexts = {}; globalIceQueue = [];
+  peers = {}; dataChannels = {}; audioContexts = {}; globalIceQueue = {};
   isMicOn = true; isCamOn = false; isScreenSharing = false;
   updateMicUI();
   updateCamUI();
@@ -2063,6 +2061,9 @@ function copyCode() {
   navigator.clipboard.writeText(roomCode).then(() => toast('کد اتاق کپی شد: ' + roomCode, 'success'));
 }
 
+// ============== MQTT CONNECTION ==============
+let heartbeatInterval = null;
+
 function connectMQTT() {
   if(mqttClient) { try { mqttClient.end(); } catch(e){} }
 
@@ -2080,17 +2081,20 @@ function connectMQTT() {
   };
 
   mqttClient = mqtt.connect(MQTT_BROKER, options);
+  console.log('[DiyaChat] در حال اتصال به MQTT...');
 
   mqttClient.on('connect', () => {
     mqttConnected = true;
     reconnectAttempts = 0;
     updateConnectionStatus('connected');
+    console.log('[DiyaChat] ✅ متصل به MQTT، myId:', myId);
 
+    // Subscribe to all relevant topics
     mqttClient.subscribe(topic, { qos: 1 });
     mqttClient.subscribe(baseTopic + '/presence/+', { qos: 1 });
     mqttClient.subscribe(privateTopic, { qos: 1 });
 
-    // Announce presence (retained)
+    // Publish retained presence (backup)
     mqttClient.publish(presenceTopic, JSON.stringify({
       type: 'join',
       from: myId,
@@ -2100,16 +2104,34 @@ function connectMQTT() {
       isCamOn: isCamOn
     }), { retain: true, qos: 1 });
 
+    // Broadcast "hello" on public topic - existing users will respond with "here"
+    publish({
+      type: 'hello',
+      from: myId,
+      name: currentUser.name,
+      avatar: currentUser.avatar,
+      isMicOn: isMicOn,
+      isCamOn: isCamOn
+    }, false);
+
+    // Also broadcast current mic/cam status
     publish({ type: 'mic-status', from: myId, on: isMicOn }, false);
     publish({ type: 'cam-status', from: myId, on: isCamOn }, false);
 
     toast('به اتاق متصل شدید', 'success');
+
+    // Start heartbeat to detect stale peers
+    heartbeatInterval = setInterval(() => {
+      if(mqttConnected) {
+        publish({ type: 'heartbeat', from: myId }, false);
+      }
+    }, 10000);
   });
 
   mqttClient.on('reconnect', () => {
     reconnectAttempts++;
     updateConnectionStatus('connecting');
-    if(reconnectAttempts > 5) toast('در حال تلاش مجدد برای اتصال...', 'warning');
+    if(reconnectAttempts > 3) toast('در حال تلاش مجدد برای اتصال...', 'warning');
   });
 
   mqttClient.on('close', () => {
@@ -2118,58 +2140,129 @@ function connectMQTT() {
   });
 
   mqttClient.on('error', (err) => {
-    console.error('MQTT error:', err);
+    console.error('[DiyaChat] MQTT خطا:', err);
   });
 
   mqttClient.on('message', async (t, payload) => {
     const payloadStr = payload.toString();
-    if(!payloadStr) return; // empty retained message
+    if(!payloadStr) return;
 
     let msg;
     try { msg = JSON.parse(payloadStr); } catch(e) { return; }
     if(msg.from === myId) return;
 
+    // Handle presence topic messages (retained join/leave)
     if(t.includes('/presence/')) {
       if(msg.type === 'join') {
-        addTile(msg.from, msg.name, msg.avatar, false, msg.isMicOn, msg.isCamOn);
-        addSystemChat(msg.name + ' وارد شد');
-        updateParticipantCount();
-
-        // Start call timer
-        if(!callStartTime) {
-          callStartTime = Date.now();
-          startCallTimer();
-        }
-
-        // Perfect negotiation: lower ID initiates
-        if(myId < msg.from) {
-          createOffer(msg.from, msg.name, msg.avatar);
-        }
+        console.log('[DiyaChat] حضور دریافت شد از:', msg.from, msg.name);
+        handlePeerDiscovered(msg.from, msg.name, msg.avatar, msg.isMicOn, msg.isCamOn);
       } else if(msg.type === 'leave') {
         removePeer(msg.from, msg.name || 'کاربر');
         updateParticipantCount();
       }
-    } else {
-      switch(msg.type) {
-        case 'offer': await handleOffer(msg.from, msg.sdp, msg.name, msg.avatar); break;
-        case 'answer': await handleAnswer(msg.from, msg.sdp); break;
-        case 'ice': handleIce(msg.from, msg.candidate); break;
-        case 'chat': addChatMessage(msg.name, msg.text, false, msg.time); break;
-        case 'typing': showTyping(msg.name, msg.from); break;
-        case 'mic-status':
-          const mTile = document.getElementById('tile-' + msg.from);
-          if(mTile) {
-            const micEl = mTile.querySelector('.mic-status');
-            if(micEl) micEl.classList.toggle('on', msg.on);
-          }
-          break;
-        case 'cam-status':
-          const cTile = document.getElementById('tile-' + msg.from);
-          if(cTile) cTile.classList.toggle('cam-on', msg.on);
-          break;
-      }
+      return;
+    }
+
+    // Handle public topic and private topic messages
+    switch(msg.type) {
+      case 'hello':
+        // New user is announcing themselves
+        console.log('[DiyaChat] hello از:', msg.from, msg.name);
+        handlePeerDiscovered(msg.from, msg.name, msg.avatar, msg.isMicOn, msg.isCamOn);
+        // Respond with our presence so the new user sees us
+        publish({
+          type: 'here',
+          from: myId,
+          name: currentUser.name,
+          avatar: currentUser.avatar,
+          isMicOn: isMicOn,
+          isCamOn: isCamOn
+        }, true, msg.from);
+        break;
+
+      case 'here':
+        // Existing user is responding to our hello
+        console.log('[DiyaChat] here از:', msg.from, msg.name);
+        handlePeerDiscovered(msg.from, msg.name, msg.avatar, msg.isMicOn, msg.isCamOn);
+        break;
+
+      case 'bye':
+        // User is leaving
+        console.log('[DiyaChat] bye از:', msg.from);
+        removePeer(msg.from, msg.name || 'کاربر');
+        updateParticipantCount();
+        break;
+
+      case 'offer':
+        await handleOffer(msg.from, msg.sdp, msg.name, msg.avatar);
+        break;
+
+      case 'answer':
+        await handleAnswer(msg.from, msg.sdp);
+        break;
+
+      case 'ice':
+        handleIce(msg.from, msg.candidate);
+        break;
+
+      case 'chat':
+        addChatMessage(msg.name, msg.text, false, msg.time);
+        break;
+
+      case 'typing':
+        showTyping(msg.name, msg.from);
+        break;
+
+      case 'mic-status':
+        updatePeerMicStatus(msg.from, msg.on);
+        break;
+
+      case 'cam-status':
+        updatePeerCamStatus(msg.from, msg.on);
+        break;
+
+      case 'heartbeat':
+        // If we don't know this peer, request their info
+        if(!peers[msg.from] && !document.getElementById('tile-' + msg.from)) {
+          publish({ type: 'hello', from: myId, name: currentUser.name, avatar: currentUser.avatar, isMicOn, isCamOn }, true, msg.from);
+        }
+        break;
     }
   });
+}
+
+// ============== PEER DISCOVERY ==============
+function handlePeerDiscovered(peerId, name, avatar, peerMicOn, peerCamOn) {
+  // Add tile if not exists
+  addTile(peerId, name, avatar, false, peerMicOn, peerCamOn);
+  updateParticipantCount();
+
+  if(!callStartTime) {
+    callStartTime = Date.now();
+  }
+
+  // Perfect negotiation: lower ID creates the offer
+  if(myId < peerId) {
+    if(!peers[peerId] || !peers[peerId].pc || peers[peerId].pc.connectionState === 'closed' || peers[peerId].pc.connectionState === 'failed') {
+      console.log('[DiyaChat] ایجاد Offer به:', peerId, '(' + name + ')');
+      createOffer(peerId, name, avatar);
+    }
+  } else {
+    console.log('[DiyaChat] منتظر Offer از:', peerId, '(' + name + ')');
+  }
+}
+
+function updatePeerMicStatus(peerId, isOn) {
+  const tile = document.getElementById('tile-' + peerId);
+  if(tile) {
+    const micEl = tile.querySelector('.mic-status');
+    if(micEl) micEl.classList.toggle('on', isOn);
+  }
+}
+
+function updatePeerCamStatus(peerId, isOn) {
+  const tile = document.getElementById('tile-' + peerId);
+  if(tile) tile.classList.toggle('cam-on', isOn);
 }
 
 function updateConnectionStatus(status) {
@@ -2180,10 +2273,6 @@ function updateConnectionStatus(status) {
   if(status === 'connected') text.textContent = 'متصل';
   else if(status === 'connecting') text.textContent = 'در حال اتصال...';
   else text.textContent = 'قطع شده';
-}
-
-function startCallTimer() {
-  // Could add a timer display in room-header
 }
 
 function updateParticipantCount() {
@@ -2202,43 +2291,61 @@ function publish(payload, isPrivate = false, targetId = null) {
 
 // ============== WEBRTC PEER CONNECTION ==============
 function createPeerConnection(peerId, name, avatar) {
-  if(peers[peerId] && peers[peerId].pc) return peers[peerId].pc;
+  if(peers[peerId] && peers[peerId].pc && peers[peerId].pc.connectionState !== 'closed' && peers[peerId].pc.connectionState !== 'failed') {
+    return peers[peerId].pc;
+  }
 
+  console.log('[DiyaChat] ساخت PeerConnection با:', peerId, '(' + name + ')');
   const pc = new RTCPeerConnection(ICE_CONFIG);
-  peers[peerId] = { pc, name, avatar, iceQueue: [] };
+  peers[peerId] = { pc, name, avatar, iceQueue: [], negotiating: false };
 
   // Move any pending ICE from global queue
-  const pendingIce = globalIceQueue.filter(i => i.peerId === peerId);
-  globalIceQueue = globalIceQueue.filter(i => i.peerId !== peerId);
-  pendingIce.forEach(i => peers[peerId].iceQueue.push(i.candidate));
+  if(globalIceQueue[peerId]) {
+    peers[peerId].iceQueue = globalIceQueue[peerId];
+    delete globalIceQueue[peerId];
+  }
 
   pc.onicecandidate = (e) => {
-    if(e.candidate) publish({ type: 'ice', from: myId, candidate: e.candidate }, true, peerId);
+    if(e.candidate) {
+      publish({ type: 'ice', from: myId, candidate: e.candidate }, true, peerId);
+    }
   };
 
   pc.oniceconnectionstatechange = () => {
-    console.log(`Peer ${peerId} ICE: ${pc.iceConnectionState}`);
+    console.log('[DiyaChat] ICE state', peerId, ':', pc.iceConnectionState);
     if(pc.iceConnectionState === 'failed') {
-      console.warn('ICE failed for', peerId, '- restarting...');
-      pc.restartIce();
+      console.warn('[DiyaChat] ICE failed برای', peerId, '- restart...');
+      try { pc.restartIce(); } catch(e) {}
     }
   };
 
   pc.onconnectionstatechange = () => {
-    console.log(`Peer ${peerId} conn: ${pc.connectionState}`);
+    console.log('[DiyaChat] Conn state', peerId, ':', pc.connectionState);
+    if(pc.connectionState === 'connected') {
+      console.log('[DiyaChat] ✅ متصل به', peerId);
+    }
   };
 
   pc.ontrack = (e) => {
-    const stream = e.streams[0];
+    console.log('[DiyaChat] 🎵 track دریافت شد از', peerId, '- kind:', e.track.kind, '- streams:', e.streams.length);
+    const stream = e.streams[0] || new MediaStream([e.track]);
     addTile(peerId, name, avatar, false);
     updateTileVideo(peerId, stream);
-    if(stream.getAudioTracks().length > 0) setupSpeakingDetection(peerId, stream);
+    if(e.track.kind === 'audio') {
+      setupSpeakingDetection(peerId, stream);
+    }
   };
 
   pc.ondatachannel = (e) => setupDataChannel(peerId, e.channel);
 
+  // Add local tracks
   if(localStream) {
-    localStream.getTracks().forEach(t => pc.addTrack(t, localStream));
+    localStream.getTracks().forEach(track => {
+      console.log('[DiyaChat] ➕ افزودن track محلی به', peerId, ':', track.kind);
+      pc.addTrack(track, localStream);
+    });
+  } else {
+    console.warn('[DiyaChat] localStream خالی است! هیچ trackی ارسال نمیشه.');
   }
 
   return pc;
@@ -2246,57 +2353,99 @@ function createPeerConnection(peerId, name, avatar) {
 
 async function createOffer(peerId, name, avatar) {
   try {
+    if(peers[peerId] && peers[peerId].negotiating) {
+      console.log('[DiyaChat] مذاکره در حال انجام با', peerId, '- skip');
+      return;
+    }
     const pc = createPeerConnection(peerId, name, avatar);
+    if(peers[peerId]) peers[peerId].negotiating = true;
+
     const dc = pc.createDataChannel('chat');
     setupDataChannel(peerId, dc);
+
     const offer = await pc.createOffer();
     await pc.setLocalDescription(offer);
-    publish({ type: 'offer', from: myId, sdp: pc.localDescription, name: currentUser.name, avatar: currentUser.avatar }, true, peerId);
+    console.log('[DiyaChat] 📤 ارسال Offer به', peerId);
+    publish({
+      type: 'offer',
+      from: myId,
+      sdp: pc.localDescription,
+      name: currentUser.name,
+      avatar: currentUser.avatar
+    }, true, peerId);
   } catch(e) {
-    console.error('createOffer error:', e);
+    console.error('[DiyaChat] خطا در createOffer:', e);
+    if(peers[peerId]) peers[peerId].negotiating = false;
   }
 }
 
 async function handleOffer(peerId, sdp, name, avatar) {
   try {
+    console.log('[DiyaChat] 📥 دریافت Offer از', peerId);
     const pc = createPeerConnection(peerId, name, avatar);
+
+    // Perfect negotiation: if we're already negotiating, the "polite" (higher ID) side yields
     if(pc.signalingState !== 'stable') {
-      await pc.setLocalDescription({type: 'rollback'});
+      if(myId > peerId) {
+        console.log('[DiyaChat] Rollback به عنوان polite peer با', peerId);
+        await pc.setLocalDescription({ type: 'rollback' });
+      } else {
+        console.log('[DiyaChat] Ignoring offer (impolite) با', peerId);
+        return;
+      }
     }
+
+    if(peers[peerId]) peers[peerId].negotiating = true;
     await pc.setRemoteDescription(new RTCSessionDescription(sdp));
-    // Process queued ICE
-    if(peers[peerId].iceQueue.length) {
+
+    // Process queued ICE candidates
+    if(peers[peerId] && peers[peerId].iceQueue.length) {
+      console.log('[DiyaChat] پردازش', peers[peerId].iceQueue.length, 'ICE در صف برای', peerId);
       for(const c of peers[peerId].iceQueue) {
-        try { await pc.addIceCandidate(new RTCIceCandidate(c)); } catch(e){ console.error(e); }
+        try { await pc.addIceCandidate(new RTCIceCandidate(c)); }
+        catch(e) { console.error('[DiyaChat] خطا ICE:', e); }
       }
       peers[peerId].iceQueue = [];
     }
+
     const answer = await pc.createAnswer();
     await pc.setLocalDescription(answer);
+    console.log('[DiyaChat] 📤 ارسال Answer به', peerId);
     publish({ type: 'answer', from: myId, sdp: pc.localDescription }, true, peerId);
+    if(peers[peerId]) peers[peerId].negotiating = false;
   } catch(e) {
-    console.error('handleOffer error:', e);
+    console.error('[DiyaChat] خطا در handleOffer:', e);
+    if(peers[peerId]) peers[peerId].negotiating = false;
   }
 }
 
 async function handleAnswer(peerId, sdp) {
-  if(!peers[peerId] || !peers[peerId].pc) return;
+  if(!peers[peerId] || !peers[peerId].pc) {
+    console.warn('[DiyaChat] Answer بدون PC از', peerId);
+    return;
+  }
   try {
+    console.log('[DiyaChat] 📥 دریافت Answer از', peerId);
     const pc = peers[peerId].pc;
     if(pc.signalingState !== 'have-local-offer') {
-      console.warn('Unexpected state for answer:', pc.signalingState);
+      console.warn('[DiyaChat] State غیرمنتظره برای answer:', pc.signalingState);
       return;
     }
     await pc.setRemoteDescription(new RTCSessionDescription(sdp));
+
     // Process queued ICE
     if(peers[peerId].iceQueue.length) {
+      console.log('[DiyaChat] پردازش', peers[peerId].iceQueue.length, 'ICE در صف برای', peerId);
       for(const c of peers[peerId].iceQueue) {
-        try { await pc.addIceCandidate(new RTCIceCandidate(c)); } catch(e){ console.error(e); }
+        try { await pc.addIceCandidate(new RTCIceCandidate(c)); }
+        catch(e) { console.error('[DiyaChat] خطا ICE:', e); }
       }
       peers[peerId].iceQueue = [];
     }
+    if(peers[peerId]) peers[peerId].negotiating = false;
   } catch(e) {
-    console.error('handleAnswer error:', e);
+    console.error('[DiyaChat] خطا در handleAnswer:', e);
+    if(peers[peerId]) peers[peerId].negotiating = false;
   }
 }
 
@@ -2304,13 +2453,19 @@ async function handleIce(peerId, candidate) {
   if(peers[peerId] && peers[peerId].pc) {
     const pc = peers[peerId].pc;
     if(pc.remoteDescription && pc.remoteDescription.type) {
-      try { await pc.addIceCandidate(new RTCIceCandidate(candidate)); }
-      catch(e) { console.error('addIceCandidate error:', e); }
+      try {
+        await pc.addIceCandidate(new RTCIceCandidate(candidate));
+      } catch(e) {
+        console.error('[DiyaChat] خطا addIceCandidate:', e);
+      }
     } else {
+      console.log('[DiyaChat] ICE در صف برای', peerId);
       peers[peerId].iceQueue.push(candidate);
     }
   } else {
-    globalIceQueue.push({ peerId, candidate });
+    // Peer not yet known - queue globally
+    if(!globalIceQueue[peerId]) globalIceQueue[peerId] = [];
+    globalIceQueue[peerId].push(candidate);
   }
 }
 
@@ -2326,7 +2481,7 @@ function removePeer(peerId, name) {
   addSystemChat(name + ' خارج شد');
 }
 
-// ============== TILES ==============
+// ============== TILES (with dedicated audio) ==============
 function addTile(id, name, avatar, isLocal, initialMic = true, initialCam = false) {
   let tile = document.getElementById('tile-' + id);
   if(tile) return;
@@ -2342,7 +2497,7 @@ function addTile(id, name, avatar, isLocal, initialMic = true, initialCam = fals
     avatarContent = '';
   } else {
     avatarStyle = `background: ${getColor(name)};`;
-    avatarContent = name.substring(0,2);
+    avatarContent = escapeHtml(name.substring(0,2));
   }
 
   let micClass = initialMic ? 'on' : '';
@@ -2350,6 +2505,7 @@ function addTile(id, name, avatar, isLocal, initialMic = true, initialCam = fals
 
   tile.innerHTML = `
     <video autoplay playsinline ${isLocal ? 'muted' : ''}></video>
+    <audio autoplay></audio>
     <div class="avatar-container" style="${avatarStyle}">${avatarContent}</div>
     ${isLocal ? '<div class="tile-self-badge">شما</div>' : ''}
     <div class="name-tag">
@@ -2368,13 +2524,46 @@ function addTile(id, name, avatar, isLocal, initialMic = true, initialCam = fals
 
 function updateTileVideo(peerId, stream) {
   const tile = document.getElementById('tile-' + peerId);
-  if(!tile) return;
+  if(!tile) {
+    console.warn('[DiyaChat] tile پیدا نشد برای', peerId);
+    return;
+  }
+
+  // Set video element (for video tracks)
   const video = tile.querySelector('video');
-  video.srcObject = stream;
-  video.play().catch(() => {});
+  if(video) {
+    video.srcObject = stream;
+    video.play().catch(e => console.warn('[DiyaChat] video.play خطا:', e));
+  }
+
+  // CRITICAL: Set dedicated audio element for reliable audio playback
+  const audio = tile.querySelector('audio');
+  if(audio) {
+    audio.srcObject = stream;
+    audio.volume = 1.0;
+    audio.play().then(() => {
+      console.log('[DiyaChat] 🔊 صدا پخش میشه از', peerId);
+    }).catch(e => {
+      console.warn('[DiyaChat] audio.play خطا (احتمالا نیاز به تعامل کاربر):', e);
+      // Retry on next user interaction
+      const retryPlay = () => {
+        audio.play().then(() => {
+          console.log('[DiyaChat] 🔊 صدا بعد از تعامل پخش شد');
+          document.removeEventListener('click', retryPlay);
+        }).catch(() => {});
+      };
+      document.addEventListener('click', retryPlay, { once: true });
+    });
+  }
+
   const vTrack = stream.getVideoTracks()[0];
-  if(vTrack && vTrack.enabled) tile.classList.add('cam-on');
-  else tile.classList.remove('cam-on');
+  if(vTrack && vTrack.enabled) {
+    tile.classList.add('cam-on');
+  } else {
+    tile.classList.remove('cam-on');
+  }
+
+  console.log('[DiyaChat] stream تنظیم شد برای tile', peerId, '- audio tracks:', stream.getAudioTracks().length, '- video tracks:', stream.getVideoTracks().length);
 }
 
 function setupSpeakingDetection(peerId, stream) {
@@ -2410,15 +2599,15 @@ function setupSpeakingDetection(peerId, stream) {
     };
     check();
   } catch(e) {
-    console.warn('Speaking detection failed:', e);
+    console.warn('[DiyaChat] speaking detection ناموفق:', e);
   }
 }
 
 // ============== DATA CHANNEL ==============
 function setupDataChannel(peerId, dc) {
   dataChannels[peerId] = dc;
-  dc.onopen = () => console.log('DataChannel open with', peerId);
-  dc.onclose = () => console.log('DataChannel closed with', peerId);
+  dc.onopen = () => console.log('[DiyaChat] DataChannel باز با', peerId);
+  dc.onclose = () => console.log('[DiyaChat] DataChannel بسته با', peerId);
   dc.onmessage = (e) => {
     let msg;
     try { msg = JSON.parse(e.data); } catch(_) { return; }
@@ -2484,14 +2673,13 @@ function sendChat() {
     }
   });
 
-  // Fallback: send via MQTT broadcast (if no peers yet or datachannel not open)
+  // Fallback: send via MQTT broadcast
   if(!sentViaDataChannel) {
     publish({ type: 'chat', from: myId, name: currentUser.name, text, time }, false);
   }
 
   addChatMessage(currentUser.name, text, true, time);
   input.value = '';
-  // Clear typing
   Object.keys(typingTimers).forEach(k => {
     if(typingTimers[k]) clearTimeout(typingTimers[k]);
     const el = document.getElementById('typing-' + k);
@@ -2508,7 +2696,6 @@ function addChatMessage(author, text, isSelf, time) {
   container.appendChild(el);
   container.scrollTop = container.scrollHeight;
 
-  // Increment unread if chat is closed and message is from someone else
   if(!isSelf && !document.getElementById('chat-panel').classList.contains('open')) {
     unreadChatCount++;
     updateChatBadge();
@@ -2552,7 +2739,6 @@ function insertEmoji(emoji) {
   document.getElementById('emoji-picker').classList.add('hidden');
 }
 
-// Close emoji picker when clicking outside
 document.addEventListener('click', (e) => {
   const picker = document.getElementById('emoji-picker');
   if(!picker.classList.contains('hidden') && !e.target.closest('.emoji-btn') && !e.target.closest('#emoji-picker')) {
@@ -2607,16 +2793,19 @@ async function toggleCam() {
         const stream = await navigator.mediaDevices.getUserMedia(constraints);
         const newTrack = stream.getVideoTracks()[0];
         localStream.addTrack(newTrack);
-        // Add to all existing peers
         for(const id in peers) {
           try {
-            const sender = peers[id].pc.getSenders().find(s => s.track && s.track.kind === 'video');
-            if(sender) await sender.replaceTrack(newTrack);
-            else peers[id].pc.addTrack(newTrack, localStream);
-            const offer = await peers[id].pc.createOffer();
-            await peers[id].pc.setLocalDescription(offer);
-            publish({ type: 'offer', from: myId, sdp: peers[id].pc.localDescription, name: currentUser.name, avatar: currentUser.avatar }, true, id);
-          } catch(e) { console.error('Cam addTrack error:', e); }
+            const pc = peers[id].pc;
+            const sender = pc.getSenders().find(s => s.track && s.track.kind === 'video');
+            if(sender) {
+              await sender.replaceTrack(newTrack);
+            } else {
+              pc.addTrack(newTrack, localStream);
+              const offer = await pc.createOffer();
+              await pc.setLocalDescription(offer);
+              publish({ type: 'offer', from: myId, sdp: pc.localDescription, name: currentUser.name, avatar: currentUser.avatar }, true, id);
+            }
+          } catch(e) { console.error('[DiyaChat] Cam addTrack خطا:', e); }
         }
       } catch(e) {
         console.error(e);
@@ -2653,7 +2842,6 @@ async function toggleScreenShare() {
           try {
             const sender = peers[id].pc.getSenders().find(s => s.track === track);
             if(sender) {
-              // Replace with camera video or remove
               const camTrack = localStream.getVideoTracks()[0];
               if(camTrack && isCamOn) await sender.replaceTrack(camTrack);
               else peers[id].pc.removeTrack(sender);
@@ -2665,7 +2853,6 @@ async function toggleScreenShare() {
     }
     isScreenSharing = false;
     btn.classList.remove('active');
-    // Restore local tile
     const tile = document.getElementById('tile-' + myId);
     if(tile && isCamOn) {
       tile.querySelector('video').srcObject = localStream;
@@ -2690,7 +2877,6 @@ async function toggleScreenShare() {
     isScreenSharing = true;
     btn.classList.add('active');
 
-    // Replace video track in all peers
     for(const id in peers) {
       try {
         const pc = peers[id].pc;
