@@ -19,14 +19,12 @@ input { font-family: inherit; outline: none; }
 .hidden { display: none !important; }
 .icon { width: 24px; height: 24px; stroke: currentColor; stroke-width: 2; fill: none; stroke-linecap: round; stroke-linejoin: round; }
 
-/* اعلان‌ها */
 .toast-container { position: fixed; top: 20px; left: 20px; z-index: 9999; display: flex; flex-direction: column; gap: 10px; }
 .toast { padding: 14px 20px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 10px 25px rgba(0,0,0,0.5); font-size: 14px; animation: slideIn 0.3s forwards; display: flex; align-items: center; gap: 10px; }
 .toast.error { border-left: 4px solid var(--danger); }
 .toast.success { border-left: 4px solid var(--success); }
 @keyframes slideIn { from { transform: translateX(-100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
 
-/* صفحه لاگین */
 #auth-screen { flex: 1; display: flex; align-items: center; justify-content: center; background: radial-gradient(circle at top right, rgba(92,92,255,0.15), transparent 50%); padding: 20px; }
 .auth-box { background: var(--surface); border: 1px solid var(--border); border-radius: 24px; padding: 40px; width: 100%; max-width: 400px; box-shadow: 0 20px 40px rgba(0,0,0,0.5); text-align: center; }
 .logo-text { font-size: 32px; font-weight: 800; background: linear-gradient(90deg, #5c5cff, #a855f7); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 8px; }
@@ -41,7 +39,6 @@ input { font-family: inherit; outline: none; }
 .btn-main { width: 100%; padding: 14px; background: var(--primary); color: white; border-radius: 12px; font-size: 16px; font-weight: 700; margin-top: 10px; transition: 0.2s; }
 .btn-main:hover { background: var(--primary-hover); transform: translateY(-1px); }
 
-/* داشبورد */
 #main-screen { flex: 1; display: flex; height: 100%; overflow: hidden; }
 .sidebar { width: 260px; background: var(--surface); border-left: 1px solid var(--border); display: flex; flex-direction: column; flex-shrink: 0; }
 .sidebar-header { padding: 24px; display: flex; align-items: center; gap: 12px; border-bottom: 1px solid var(--border); }
@@ -74,7 +71,6 @@ input { font-family: inherit; outline: none; }
 .input-row { display: flex; gap: 10px; margin-bottom: 16px; }
 .input-row input { flex: 1; }
 
-/* اتاق تماس */
 #room-screen { flex: 1; display: flex; flex-direction: column; background: var(--bg); height: 100%; overflow: hidden; }
 .room-header { padding: 16px 24px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--border); background: var(--surface); flex-shrink: 0; z-index: 10; }
 .room-code { display: flex; align-items: center; gap: 12px; background: var(--bg); padding: 8px 16px; border-radius: 10px; border: 1px solid var(--border); cursor: pointer; }
@@ -82,7 +78,6 @@ input { font-family: inherit; outline: none; }
 .leave-btn { padding: 10px 20px; background: rgba(255,74,74,0.1); color: var(--danger); border: 1px solid rgba(255,74,74,0.2); border-radius: 10px; font-weight: 600; display: flex; align-items: center; gap: 8px; transition: 0.2s; }
 .leave-btn:hover { background: var(--danger); color: white; }
 
-/* گرید ویدیو */
 .grid { flex: 1; padding: 24px; display: flex; flex-wrap: wrap; gap: 16px; align-content: center; justify-content: center; overflow-y: auto; position: relative; }
 .tile { position: relative; background: var(--surface); border-radius: var(--radius); overflow: hidden; display: flex; align-items: center; justify-content: center; border: 1px solid var(--border); flex: 1 1 300px; max-width: 800px; aspect-ratio: 16/9; transition: all 0.3s ease; }
 .tile video { width: 100%; height: 100%; object-fit: contain; display: none; background: #000; transform: scaleX(-1); }
@@ -90,7 +85,6 @@ input { font-family: inherit; outline: none; }
 .tile.cam-on video { display: block; }
 .tile.cam-on .avatar-container { display: none; }
 
-/* حالت سینمایی شیر اسکرین */
 .grid.theater-mode { padding: 0; gap: 0; display: block; }
 .grid.theater-mode .tile { position: absolute; width: 100%; height: 100%; max-width: none; border-radius: 0; aspect-ratio: auto; border: none; z-index: 1; }
 .grid.theater-mode .tile:not(.screen-share) { 
@@ -109,7 +103,6 @@ input { font-family: inherit; outline: none; }
 .mic-status { display: flex; align-items: center; justify-content: center; color: var(--danger); }
 .mic-status.on { display: none; }
 
-/* دکمه تمام صفحه */
 .fullscreen-btn { position: absolute; top: 12px; left: 12px; background: rgba(0,0,0,0.6); color: white; border: none; border-radius: 8px; padding: 8px 12px; cursor: pointer; display: none; align-items: center; gap: 6px; z-index: 10; backdrop-filter: blur(8px); }
 .fullscreen-btn:hover { background: rgba(0,0,0,0.9); }
 .tile.screen-share .fullscreen-btn { display: flex; }
@@ -121,10 +114,8 @@ input { font-family: inherit; outline: none; }
 .ctrl-btn.danger { background: var(--danger); color: white; border-color: var(--danger); }
 .ctrl-btn.off { background: rgba(255,74,74,0.1); color: var(--danger); border-color: rgba(255,74,74,0.3); }
 
-/* نشانگر پیام جدید در چت */
 .chat-badge { position: absolute; top: -4px; right: -4px; background: var(--danger); color: white; font-size: 11px; font-weight: 700; width: 20px; height: 20px; border-radius: 50%; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 5px rgba(0,0,0,0.3); }
 
-/* چت مدرن */
 .chat-panel { position: fixed; top: 0; bottom: 0; right: 0; width: 360px; background: rgba(21, 21, 25, 0.95); backdrop-filter: blur(20px); border-left: 1px solid var(--border); display: flex; flex-direction: column; z-index: 100; transform: translateX(100%); transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1); box-shadow: -10px 0 30px rgba(0,0,0,0.5); }
 .chat-panel.open { transform: translateX(0); }
 .chat-header { padding: 20px 24px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; font-weight: 700; font-size: 16px; }
@@ -158,21 +149,16 @@ input { font-family: inherit; outline: none; }
   .main-content { padding-bottom: 80px; }
   .page { padding: 20px; }
   .card-grid { grid-template-columns: 1fr; }
-  
   .room-header { padding: 12px; }
   .room-code span { font-size: 14px; }
   .leave-btn { padding: 8px 12px; font-size: 12px; }
-  
   .grid { padding: 10px; gap: 10px; }
   .tile { flex: 1 1 100%; }
-  
   .grid.theater-mode .tile:not(.screen-share) { width: 100px; height: 56px; bottom: 10px; left: 10px; }
   .grid.theater-mode .tile:not(.screen-share):nth-child(3) { left: 120px; }
   .grid.theater-mode .tile:not(.screen-share):nth-child(4) { left: 230px; }
-
   .controls { padding: 12px; gap: 10px; }
   .ctrl-btn { width: 48px; height: 48px; }
-  
   .chat-panel { width: 100%; }
 }
 </style>
@@ -539,7 +525,7 @@ let audioContexts = {};
 let isMicOn = true, isCamOn = false, isScreenSharing = false;
 let globalIceQueue = []; 
 let unreadMessages = 0;
-let latestScreenShareId = null; // برای نگه داشتن آیدی آخرین شیر اسکرین
+let latestScreenShareId = null;
 
 const ICE = {
   iceServers: [
@@ -610,7 +596,7 @@ function copyCode() { navigator.clipboard.writeText(roomCode).then(() => toast('
 function connectMQTT() {
   if(mqttClient) mqttClient.end();
   const brokerUrl = 'wss://broker.emqx.io:8084/mqtt';
-  const baseTopic = 'diako_chat_final_' + roomCode;
+  const baseTopic = 'diako_chat_v7_' + roomCode;
   
   topic = baseTopic + '_msg';
   presenceTopic = baseTopic + '/presence/' + myId; 
@@ -618,21 +604,25 @@ function connectMQTT() {
   
   mqttClient = mqtt.connect(brokerUrl, {
     will: { topic: presenceTopic, payload: JSON.stringify({ type: 'leave', from: myId, name: currentUser.name }), qos: 1, retain: true },
-    keepalive: 30
+    keepalive: 30,
+    clean: true
   });
 
   mqttClient.on('connect', () => {
-    mqttClient.subscribe(topic);
-    mqttClient.subscribe(baseTopic + '/presence/+'); 
-    mqttClient.subscribe(privateTopic);
+    mqttClient.subscribe(topic, {qos: 1});
+    mqttClient.subscribe(baseTopic + '/presence/+', {qos: 1}); 
     
-    mqttClient.publish(presenceTopic, JSON.stringify({ 
-      type: 'join', from: myId, name: currentUser.name, avatar: currentUser.avatar, isMicOn: isMicOn, isCamOn: isCamOn 
-    }), { retain: true, qos: 1 });
-
-    publish({ type: 'mic-status', from: myId, on: isMicOn }, false);
-    publish({ type: 'cam-status', from: myId, on: isCamOn }, false);
-    toast('به اتاق متصل شدید');
+    // فقط بعد از اینکه مطمئن شدیم به صندوق پست اختصاصی وصل شدیم، پیام حضور را می‌فرستیم
+    mqttClient.subscribe(privateTopic, {qos: 1}, (err) => {
+      if (!err) {
+        mqttClient.publish(presenceTopic, JSON.stringify({ 
+          type: 'join', from: myId, name: currentUser.name, avatar: currentUser.avatar, isMicOn: isMicOn, isCamOn: isCamOn 
+        }), { retain: true, qos: 1 });
+        publish({ type: 'mic-status', from: myId, on: isMicOn }, false);
+        publish({ type: 'cam-status', from: myId, on: isCamOn }, false);
+        toast('به اتاق متصل شدید');
+      }
+    });
   });
 
   mqttClient.on('message', async (t, payload) => {
@@ -643,15 +633,33 @@ function connectMQTT() {
       if (msg.type === 'join') {
         addTile(msg.from, msg.name, msg.avatar, false, msg.isMicOn, msg.isCamOn);
         addSystemChat(msg.name + ' وارد شد');
-        if (myId < msg.from) createOffer(msg.from, msg.name, msg.avatar);
+        
+        // ارسال پیام خوش‌آمدگویی به نفر جدید برای پیدا کردن سریع
+        publish({ type: 'welcome', from: myId, name: currentUser.name, avatar: currentUser.avatar, isMicOn: isMicOn, isCamOn: isCamOn }, true, msg.from);
+        
+        // قانون تماس: نفر با آیدی کوچکتر شروع می‌کند
+        if (myId < msg.from) {
+          createOffer(msg.from, msg.name, msg.avatar);
+        }
       } else if (msg.type === 'leave') {
         removePeer(msg.from, msg.name);
       }
+    } else if (t === privateTopic) {
+      if (msg.type === 'welcome') {
+        addTile(msg.from, msg.name, msg.avatar, false, msg.isMicOn, msg.isCamOn);
+        addSystemChat(msg.name + ' آنلاین است');
+        if (myId < msg.from) {
+          createOffer(msg.from, msg.name, msg.avatar);
+        }
+      } else if (msg.type === 'offer') {
+        handleOffer(msg.from, msg.sdp, msg.name, msg.avatar);
+      } else if (msg.type === 'answer') {
+        handleAnswer(msg.from, msg.sdp);
+      } else if (msg.type === 'ice') {
+        handleIce(msg.from, msg.candidate);
+      }
     } else {
       switch (msg.type) {
-        case 'offer': handleOffer(msg.from, msg.sdp, msg.name, msg.avatar); break;
-        case 'answer': handleAnswer(msg.from, msg.sdp); break;
-        case 'ice': handleIce(msg.from, msg.candidate); break;
         case 'chat': addChatMessage(msg.name, msg.avatar, msg.text, false); break;
         case 'mic-status':
           const mTile = document.getElementById('tile-' + msg.from);
@@ -691,7 +699,7 @@ function connectMQTT() {
 function publish(payload, isPrivate = false, targetId = null) {
   if(mqttClient && mqttClient.connected) {
     if (isPrivate && targetId) {
-      mqttClient.publish('diako_chat_final_' + roomCode + '/user/' + targetId, JSON.stringify(payload), {qos: 1});
+      mqttClient.publish('diako_chat_v7_' + roomCode + '/user/' + targetId, JSON.stringify(payload), {qos: 1});
     } else {
       mqttClient.publish(topic, JSON.stringify(payload), {qos: 1});
     }
@@ -726,7 +734,11 @@ async function createOffer(peerId, name, avatar) {
   setupDataChannel(peerId, dc);
   const offer = await pc.createOffer();
   await pc.setLocalDescription(offer);
-  publish({ type: 'offer', from: myId, sdp: pc.localDescription }, true, peerId);
+  
+  // سیستم ضد گم شدن صدا: صبر برای جمع آوری کامل ICE
+  waitForIceGathering(pc).then(() => {
+    publish({ type: 'offer', from: myId, sdp: pc.localDescription }, true, peerId);
+  });
 }
 
 async function handleOffer(peerId, sdp, name, avatar) {
@@ -738,7 +750,10 @@ async function handleOffer(peerId, sdp, name, avatar) {
   }
   const answer = await pc.createAnswer();
   await pc.setLocalDescription(answer);
-  publish({ type: 'answer', from: myId, sdp: pc.localDescription }, true, peerId);
+  
+  waitForIceGathering(pc).then(() => {
+    publish({ type: 'answer', from: myId, sdp: pc.localDescription }, true, peerId);
+  });
 }
 
 async function handleAnswer(peerId, sdp) {
@@ -750,6 +765,26 @@ async function handleAnswer(peerId, sdp) {
       peers[peerId].iceQueue = [];
     }
   }
+}
+
+function waitForIceGathering(pc) {
+  return new Promise(resolve => {
+    if (pc.iceGatheringState === 'complete') {
+      resolve();
+    } else {
+      const checkState = () => {
+        if (pc.iceGatheringState === 'complete') {
+          pc.removeEventListener('icegatheringstatechange', checkState);
+          resolve();
+        }
+      };
+      pc.addEventListener('icegatheringstatechange', checkState);
+      setTimeout(() => {
+        pc.removeEventListener('icegatheringstatechange', checkState);
+        resolve();
+      }, 1000); // حداکثر ۱ ثانیه صبر می‌کند
+    }
+  });
 }
 
 function handleIce(peerId, candidate) {
@@ -769,10 +804,8 @@ function removePeer(peerId, name) {
   if(peers[peerId]) { peers[peerId].pc.close(); delete peers[peerId]; }
   if(dataChannels[peerId]) delete dataChannels[peerId];
   if(audioContexts[peerId]) { audioContexts[peerId].close(); delete audioContexts[peerId]; }
-  
   const el = document.getElementById('tile-' + peerId);
   if(el) el.remove();
-  
   if (latestScreenShareId === peerId) {
     document.getElementById('video-grid').classList.remove('theater-mode');
     latestScreenShareId = null;
@@ -826,7 +859,6 @@ function updateTileVideo(peerId, stream, isScreen = false) {
     setTheaterMode(peerId);
   } else {
     tile.classList.add('cam-on');
-    // اگر در حال شیر اسکرین است، استریم دوربین را جایگزین نکن
     if (!tile.classList.contains('screen-share')) {
       video.srcObject = stream;
     }
@@ -925,7 +957,6 @@ function addChatMessage(author, avatar, text, isSelf) {
   container.appendChild(el);
   container.scrollTop = container.scrollHeight;
 
-  // اگر پیام از طرف خودم نبود و چت بسته بود
   if (!isSelf && !document.getElementById('chat-panel').classList.contains('open')) {
     unreadMessages++;
     updateChatBadge();
@@ -962,9 +993,7 @@ async function toggleCam() {
     const videoTrack = localStream.getVideoTracks()[0];
     if(videoTrack) videoTrack.enabled = false;
     isCamOn = false;
-    if (!isScreenSharing) {
-      tile.classList.remove('cam-on');
-    }
+    if (!isScreenSharing) tile.classList.remove('cam-on');
     document.getElementById('btn-cam').classList.remove('active');
     document.getElementById('btn-cam').classList.add('off');
   } else {
@@ -984,9 +1013,7 @@ async function toggleCam() {
       } catch(e) { toast('دسترسی به دوربین ممکن نیست', 'error'); return; }
     }
     isCamOn = true; 
-    if (!isScreenSharing) {
-      tile.classList.add('cam-on');
-    }
+    if (!isScreenSharing) tile.classList.add('cam-on');
     document.getElementById('btn-cam').classList.add('active');
     document.getElementById('btn-cam').classList.remove('off');
   }
@@ -999,7 +1026,6 @@ async function toggleScreenShare() {
   const video = tile.querySelector('video');
 
   if(isScreenSharing) {
-    // قطع شیر اسکرین
     if(screenStream) {
       screenStream.getTracks().forEach(track => {
         track.stop();
@@ -1016,7 +1042,6 @@ async function toggleScreenShare() {
     document.getElementById('video-grid').classList.remove('theater-mode');
     btn.classList.remove('active');
     
-    // برگرداندن وضعیت به حالت اولیه (دوربین یا آواتار)
     if (isCamOn && localStream) {
       video.srcObject = localStream;
       tile.classList.add('cam-on');
@@ -1027,7 +1052,6 @@ async function toggleScreenShare() {
     
     publish({ type: 'screen-status', from: myId, on: false }, false);
 
-    // رفرش کردن استریم برای بقیه
     for(const id in peers) {
       const pc = peers[id].pc;
       const cameraTrack = localStream ? localStream.getVideoTracks()[0] : null;
@@ -1042,7 +1066,6 @@ async function toggleScreenShare() {
   }
 
   try {
-    // شروع شیر اسکرین با کیفیت بالا (Full HD)
     screenStream = await navigator.mediaDevices.getDisplayMedia({ 
       video: { width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 30 } }, 
       audio: true 
@@ -1058,9 +1081,7 @@ async function toggleScreenShare() {
 
     for(const id in peers) {
       const pc = peers[id].pc;
-      // حذف ترک‌های ویدیوی قبلی (دوربین)
       pc.getSenders().forEach(sender => { if(sender.track && sender.track.kind === 'video') pc.removeTrack(sender); });
-      // افزودن ترک صفحه نمایش
       screenStream.getTracks().forEach(track => pc.addTrack(track, screenStream));
       const offer = await pc.createOffer();
       await pc.setLocalDescription(offer);
