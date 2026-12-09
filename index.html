@@ -39,7 +39,7 @@ input { font-family: inherit; outline: none; }
 /* --- آیکون‌ها --- */
 .icon { width: 24px; height: 24px; stroke: currentColor; stroke-width: 2; fill: none; stroke-linecap: round; stroke-linejoin: round; }
 
-/* --- صفحه داشبورد (ورود و پروفایل) --- */
+/* --- صفحه داشبورد --- */
 #dashboard {
   flex: 1; display: flex; align-items: center; justify-content: center;
   background: radial-gradient(circle at top right, rgba(92,92,255,0.1), transparent 40%);
@@ -113,7 +113,6 @@ input[type="text"]:focus { border-color: var(--primary); box-shadow: 0 0 0 3px r
   grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
   align-content: center; overflow-y: auto; background: var(--bg);
 }
-/* وقتی ۳ یا ۴ نفر هستند، گرید ۲x۲ شود */
 .grid:has(.tile:nth-child(3)) { grid-template-columns: repeat(2, 1fr); }
 @media (max-width: 768px) {
   .grid { grid-template-columns: 1fr; padding: 12px; }
@@ -126,7 +125,7 @@ input[type="text"]:focus { border-color: var(--primary); box-shadow: 0 0 0 3px r
 }
 .tile video {
   width: 100%; height: 100%; object-fit: cover; display: none;
-  transform: scaleX(-1); /* آینه برای دوربین خودمون */
+  transform: scaleX(-1);
 }
 .tile.remote video { transform: none; }
 .tile.cam-on video { display: block; }
@@ -137,12 +136,17 @@ input[type="text"]:focus { border-color: var(--primary); box-shadow: 0 0 0 3px r
   width: 100px; height: 100px; border-radius: 50%;
   display: flex; align-items: center; justify-content: center;
   font-size: 40px; font-weight: 700; color: white;
-  transition: all 0.15s ease-in-out; position: relative;
+  position: relative; transition: 0.2s;
 }
+/* افکت بالا و پایین رفتن و هاله سبز */
 .tile.speaking .avatar-container {
-  transform: scale(1.1);
-  box-shadow: 0 0 0 4px var(--success), 0 0 20px rgba(16,185,129,0.4);
+  animation: bounce 0.6s infinite ease-in-out;
 }
+@keyframes bounce {
+  0%, 100% { transform: translateY(0) scale(1.05); box-shadow: 0 0 0 4px var(--success); }
+  50% { transform: translateY(-10px) scale(1.1); box-shadow: 0 0 0 8px rgba(16,185,129,0.2); }
+}
+
 .name-tag {
   position: absolute; bottom: 12px; right: 12px;
   background: rgba(0,0,0,0.6); backdrop-filter: blur(8px);
@@ -152,7 +156,7 @@ input[type="text"]:focus { border-color: var(--primary); box-shadow: 0 0 0 3px r
 .mic-status { display: flex; align-items: center; justify-content: center; color: var(--danger); }
 .mic-status.on { display: none; }
 
-/* --- کنترل‌های پایین (مثل گوگل میت) --- */
+/* --- کنترل‌های پایین --- */
 .controls {
   padding: 20px; display: flex; align-items: center; justify-content: center; gap: 16px;
   background: var(--surface); border-top: 1px solid var(--border);
@@ -189,7 +193,7 @@ input[type="text"]:focus { border-color: var(--primary); box-shadow: 0 0 0 3px r
 .chat-input input { margin: 0; border-radius: 20px; padding: 12px 16px; }
 .chat-input button { width: 44px; height: 44px; border-radius: 50%; background: var(--primary); color: white; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
 
-/* --- اعلان (Toast) --- */
+/* --- اعلان --- */
 .toast-container { position: fixed; top: 20px; left: 20px; z-index: 1000; display: flex; flex-direction: column; gap: 10px; }
 .toast { padding: 14px 20px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 10px 25px rgba(0,0,0,0.5); font-size: 14px; animation: slideIn 0.3s forwards; display: flex; align-items: center; gap: 10px; }
 .toast.error { border-left: 4px solid var(--danger); }
@@ -201,9 +205,8 @@ input[type="text"]:focus { border-color: var(--primary); box-shadow: 0 0 0 3px r
 
 <div id="toast-container" class="toast-container"></div>
 
-<!-- صفحه ۱: داشبورد و پروفایل -->
+<!-- صفحه ۱: داشبورد -->
 <div id="dashboard">
-  <!-- بخش ساخت پروفایل اولیه -->
   <div id="setup-card" class="card hidden">
     <h2 style="margin-bottom: 8px">خوش آمدید</h2>
     <p class="dash-sub">برای شروع یک نام انتخاب کنید</p>
@@ -211,7 +214,6 @@ input[type="text"]:focus { border-color: var(--primary); box-shadow: 0 0 0 3px r
     <button class="btn-primary" onclick="saveName()">ورود به برنامه</button>
   </div>
 
-  <!-- بخش داشبورد اصلی -->
   <div id="main-card" class="card hidden">
     <div class="profile-header">
       <div class="avatar-xl" id="dash-avatar"></div>
@@ -224,7 +226,7 @@ input[type="text"]:focus { border-color: var(--primary); box-shadow: 0 0 0 3px r
     
     <button class="btn-primary" onclick="createRoom()">
       <svg class="icon" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
-      ساخت اتاق جدید
+      ساخت اتاق جدید (میزبان)
     </button>
     
     <div class="divider">یا ورود به اتاق</div>
@@ -232,7 +234,7 @@ input[type="text"]:focus { border-color: var(--primary); box-shadow: 0 0 0 3px r
     <input type="text" id="join-code" placeholder="کد اتاق (مثلاً A1B2C3)" maxlength="6" style="text-align:center; text-transform:uppercase; letter-spacing:4px; font-family:monospace; font-size:18px;">
     <button class="btn-primary" style="background:var(--surface-hover); color:var(--text)" onclick="joinRoom()">
       <svg class="icon" viewBox="0 0 24 24"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"></path><polyline points="10 17 15 12 10 7"></polyline><line x1="15" y1="12" x2="3" y2="12"></line></svg>
-      ورود به اتاق
+      ورود به اتاق (مهمان)
     </button>
   </div>
 </div>
@@ -285,7 +287,7 @@ input[type="text"]:focus { border-color: var(--primary); box-shadow: 0 0 0 3px r
 
 <script>
 // --- متغیرهای اصلی ---
-let profile = JSON.parse(localStorage.getItem('chat_profile_v2')) || null;
+let profile = JSON.parse(localStorage.getItem('chat_profile_v3')) || null;
 let roomCode = '';
 let myId = 'u_' + Math.random().toString(36).substr(2, 8);
 let mqttClient = null;
@@ -295,6 +297,7 @@ let peers = {};
 let dataChannels = {}; 
 let audioContexts = {};
 let isMicOn = true, isCamOn = false;
+let isHost = false; // تشخیص میزبان از مهمان
 
 const ICE = {
   iceServers: [
@@ -343,7 +346,7 @@ function saveName() {
   const name = document.getElementById('setup-name').value.trim();
   if(!name) return toast('لطفا یک نام وارد کنید', 'error');
   profile = { name: name };
-  localStorage.setItem('chat_profile_v2', JSON.stringify(profile));
+  localStorage.setItem('chat_profile_v3', JSON.stringify(profile));
   initApp();
 }
 
@@ -351,7 +354,7 @@ function editName() {
   const newName = prompt('نام جدید خود را وارد کنید:', profile.name);
   if(newName && newName.trim()) {
     profile.name = newName.trim();
-    localStorage.setItem('chat_profile_v2', JSON.stringify(profile));
+    localStorage.setItem('chat_profile_v3', JSON.stringify(profile));
     initApp();
     toast('نام با موفقیت تغییر کرد');
   }
@@ -360,6 +363,7 @@ function editName() {
 // --- ورود و خروج ---
 async function createRoom() {
   roomCode = Math.random().toString(36).substring(2, 8).toUpperCase();
+  isHost = true;
   await enterRoom();
 }
 
@@ -367,6 +371,7 @@ async function joinRoom() {
   const input = document.getElementById('join-code').value.trim().toUpperCase();
   if(input.length < 4) return toast('کد اتاق معتبر نیست', 'error');
   roomCode = input;
+  isHost = false;
   await enterRoom();
 }
 
@@ -416,66 +421,65 @@ function copyCode() {
   navigator.clipboard.writeText(roomCode).then(() => toast('کد کپی شد!'));
 }
 
-// --- اتصال MQTT (سیگنالینگ) ---
+// --- اتصال MQTT (فقط یک سرور برای جلوگیری از جدایی) ---
 function connectMQTT() {
   if(mqttClient) mqttClient.end();
   
-  // استفاده از یک سرور پایدار برای جلوگیری از جدایی اتاق‌ها
   const brokerUrl = 'wss://broker.emqx.io:8084/mqtt';
-  topic = 'diako_web_v3_' + roomCode;
+  topic = 'diako_chat_final_' + roomCode;
   
   mqttClient = mqtt.connect(brokerUrl, {
-    will: { topic: topic, payload: JSON.stringify({ type: 'leave', from: myId, name: profile.name }), qos: 0, retain: false }
+    will: { topic: topic, payload: JSON.stringify({ type: 'leave', from: myId, name: profile.name }), qos: 1, retain: false }
   });
 
   mqttClient.on('connect', () => {
     mqttClient.subscribe(topic);
-    publish({ type: 'join', from: myId, name: profile.name });
+    // اعلام ورود به همراه نقش (میزبان یا مهمان)
+    publish({ type: 'join', from: myId, name: profile.name, isHost: isHost });
     toast('به اتاق متصل شدید');
   });
 
   mqttClient.on('error', (err) => {
     toast('خطا در اتصال به سرور واسطه', 'error');
-    console.error(err);
   });
 
   mqttClient.on('message', async (t, payload) => {
     const msg = JSON.parse(payload.toString());
     if (msg.from === myId) return;
 
-    switch (msg.type) {
-      case 'join':
-        publish({ type: 'welcome', from: myId, to: msg.from, name: profile.name });
+    if (isHost) {
+      // اگر من میزبان هستم، فقط به پیام‌های مهمان‌ها پاسخ می‌دهم
+      if (msg.type === 'join' && !msg.isHost) {
         addSystemChat(msg.name + ' وارد شد');
-        break;
-      case 'welcome':
-        if (msg.to === myId) {
-          addSystemChat(msg.name + ' آنلاین است');
-          // برای جلوگیری از تداخل، آیدی بزرگتر تماس را شروع می‌کند
-          if (myId > msg.from) createOffer(msg.from, msg.name);
-        }
-        break;
-      case 'offer':
-        if (msg.to === myId) handleOffer(msg.from, msg.sdp, msg.name);
-        break;
-      case 'answer':
-        if (msg.to === myId) handleAnswer(msg.from, msg.sdp);
-        break;
-      case 'ice':
-        if (msg.to === myId) handleIce(msg.from, msg.candidate);
-        break;
-      case 'chat':
+        createOffer(msg.from, msg.name); // میزبان تماس را شروع می‌کند
+      } else if (msg.type === 'answer') {
+        handleAnswer(msg.from, msg.sdp);
+      } else if (msg.type === 'ice') {
+        handleIce(msg.from, msg.candidate);
+      } else if (msg.type === 'chat') {
         addChatMessage(msg.name, msg.text, false);
-        break;
-      case 'leave':
+      } else if (msg.type === 'leave') {
         removePeer(msg.from, msg.name);
-        break;
+      }
+    } else {
+      // اگر من مهمان هستم، منتظر پیشنهاد (Offer) از طرف میزبان می‌مانم
+      if (msg.type === 'offer') {
+        handleOffer(msg.from, msg.sdp, msg.name);
+      } else if (msg.type === 'ice') {
+        handleIce(msg.from, msg.candidate);
+      } else if (msg.type === 'chat') {
+        addChatMessage(msg.name, msg.text, false);
+      } else if (msg.type === 'leave') {
+        removePeer(msg.from, msg.name);
+      }
     }
   });
 }
 
-function publish(payload) {
-  if(mqttClient && mqttClient.connected) mqttClient.publish(topic, JSON.stringify(payload));
+function publish(payload, retain = false) {
+  if(mqttClient && mqttClient.connected) {
+    mqttClient.publish(topic, JSON.stringify(payload), {qos: 1, retain: retain});
+  }
 }
 
 // --- منطق WebRTC ---
@@ -577,13 +581,13 @@ function updateTileVideo(peerId, stream) {
   const video = tile.querySelector('video');
   video.srcObject = stream;
   
-  // اگر استریم حاوی ویدیو بود، حالت دوربین را روشن کن
+  // اگر ویدیو داشت، حالت دوربین را روشن کن
   if(stream.getVideoTracks().length > 0) {
     tile.classList.add('cam-on');
   }
 }
 
-// تشخیص صحبت کردن با Web Audio API
+// تشخیص صحبت کردن
 function setupSpeakingDetection(peerId, stream) {
   try {
     const ctx = new (window.AudioContext || window.webkitAudioContext)();
@@ -657,7 +661,7 @@ function addSystemChat(text) {
   document.getElementById('chat-msgs').appendChild(el);
 }
 
-// --- کنترل‌ها (میکروفون و دوربین) ---
+// --- کنترل‌ها ---
 function toggleMic() {
   if(!localStream) return;
   const track = localStream.getAudioTracks()[0];
@@ -682,19 +686,16 @@ async function toggleCam() {
   const tile = document.getElementById('tile-' + myId);
   
   if(isCamOn) {
-    // خاموش کردن دوربین
     const videoTrack = localStream.getVideoTracks()[0];
     if(videoTrack) {
       videoTrack.stop();
       localStream.removeTrack(videoTrack);
       
-      // ارسال به بقیه که دوربین خاموش شد
       const msg = { type: 'cam', on: false };
       Object.values(dataChannels).forEach(dc => {
         if(dc.readyState === 'open') dc.send(JSON.stringify(msg));
       });
       
-      // رفرش کردن کانکشن‌ها برای اعمال تغییرات
       Object.values(peers).forEach(peer => {
         const sender = peer.pc.getSenders().find(s => s.track && s.track.kind === 'video');
         if(sender) peer.pc.removeTrack(sender);
@@ -705,22 +706,18 @@ async function toggleCam() {
     document.getElementById('btn-cam').classList.remove('active');
     document.getElementById('btn-cam').classList.add('off');
   } else {
-    // روشن کردن دوربین
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ video: true });
       const videoTrack = stream.getVideoTracks()[0];
       localStream.addTrack(videoTrack);
       
-      // ارسال به بقیه که دوربین روشن شد
       const msg = { type: 'cam', on: true };
       Object.values(dataChannels).forEach(dc => {
         if(dc.readyState === 'open') dc.send(JSON.stringify(msg));
       });
       
-      // اضافه کردن به تمام اتصال‌های فعال
       for(const id in peers) {
         peers[id].pc.addTrack(videoTrack, localStream);
-        // نیاز به ایجاد مجدد پیشنهاد (Renegotiation) برای اعمال تغییرات
         const offer = await peers[id].pc.createOffer();
         await peers[id].pc.setLocalDescription(offer);
         publish({ type: 'offer', from: myId, to: id, name: profile.name, sdp: peers[id].pc.localDescription });
