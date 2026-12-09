@@ -7,7 +7,6 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css">
 <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
 <style>
-/* --- استایل‌ها بدون تغییر باقی ماندند --- */
 :root {
   --bg: #0e0e11; --surface: #18181c; --surface-hover: #24242b; --border: #2a2a32;
   --text: #ededed; --text-muted: #8b8b96; --primary: #5c5cff; --primary-hover: #4a4ae6;
@@ -164,7 +163,7 @@ input[type="text"]:focus { border-color: var(--primary); box-shadow: 0 0 0 3px r
 </div>
 
 <script>
-let profile = JSON.parse(localStorage.getItem('chat_profile_v4')) || null;
+let profile = JSON.parse(localStorage.getItem('chat_profile_v5')) || null;
 let roomCode = '';
 let myId = 'u_' + Math.random().toString(36).substr(2, 8);
 let mqttClient = null;
@@ -219,7 +218,7 @@ function saveName() {
   const name = document.getElementById('setup-name').value.trim();
   if(!name) return toast('لطفا یک نام وارد کنید', 'error');
   profile = { name: name };
-  localStorage.setItem('chat_profile_v4', JSON.stringify(profile));
+  localStorage.setItem('chat_profile_v5', JSON.stringify(profile));
   initApp();
 }
 
@@ -227,7 +226,7 @@ function editName() {
   const newName = prompt('نام جدید خود را وارد کنید:', profile.name);
   if(newName && newName.trim()) {
     profile.name = newName.trim();
-    localStorage.setItem('chat_profile_v4', JSON.stringify(profile));
+    localStorage.setItem('chat_profile_v5', JSON.stringify(profile));
     initApp();
     toast('نام با موفقیت تغییر کرد');
   }
@@ -299,7 +298,8 @@ function connectMQTT() {
   mqttClient.on('connect', () => {
     mqttClient.subscribe(topic);
     publish({ type: 'join', from: myId, name: profile.name });
-    publish({ type: 'cam', from: myId, on: isCamOn }); // اطلاع از وضعیت دوربین
+    publish({ type: 'mic-status', from: myId, on: isMicOn });
+    publish({ type: 'cam-status', from: myId, on: isCamOn });
     toast('به اتاق متصل شدید');
   });
 
@@ -311,17 +311,18 @@ function connectMQTT() {
 
     switch (msg.type) {
       case 'join':
-        addTile(msg.from, msg.name, false); // ساخت فوری کادر برای شخص جدید
+        addTile(msg.from, msg.name, false);
         publish({ type: 'welcome', from: myId, to: msg.from, name: profile.name });
+        publish({ type: 'mic-status', from: myId, to: msg.from, on: isMicOn });
+        publish({ type: 'cam-status', from: myId, to: msg.from, on: isCamOn });
         addSystemChat(msg.name + ' وارد شد');
+        createOffer(msg.from, msg.name); // من به نفر جدید زنگ می‌زنم
         break;
       case 'welcome':
         if (msg.to === myId) {
-          addTile(msg.from, msg.name, false); // ساخت کادر برای میزبان
+          addTile(msg.from, msg.name, false);
           addSystemChat(msg.name + ' آنلاین است');
-          if (myId > msg.from) { // فقط نفر با آیدی بزرگتر تماس را شروع میکند
-            createOffer(msg.from, msg.name);
-          }
+          // منتظر می‌مانم تا او (که از قبل بود) به من زنگ بزند
         }
         break;
       case 'offer':
@@ -336,9 +337,13 @@ function connectMQTT() {
       case 'chat':
         addChatMessage(msg.name, msg.text, false);
         break;
-      case 'cam':
-        const camTile = document.getElementById('tile-' + msg.from);
-        if(camTile) camTile.classList.toggle('cam-on', msg.on);
+      case 'mic-status':
+        const mTile = document.getElementById('tile-' + msg.from);
+        if(mTile) mTile.querySelector('.mic-status').classList.toggle('on', msg.on);
+        break;
+      case 'cam-status':
+        const cTile = document.getElementById('tile-' + msg.from);
+        if(cTile) cTile.classList.toggle('cam-on', msg.on);
         break;
       case 'leave':
         removePeer(msg.from, msg.name);
@@ -355,7 +360,7 @@ function createPeerConnection(peerId, name) {
   if(peers[peerId]) return peers[peerId].pc;
   
   const pc = new RTCPeerConnection(ICE);
-  peers[peerId] = { pc: pc, name: name, iceQueue: [] }; // صف برای ICE Candidates
+  peers[peerId] = { pc: pc, name: name, iceQueue: [] };
   
   pc.onicecandidate = (e) => {
     if(e.candidate) publish({ type: 'ice', from: myId, to: peerId, candidate: e.candidate });
@@ -363,7 +368,7 @@ function createPeerConnection(peerId, name) {
   
   pc.ontrack = (e) => {
     const stream = e.streams[0];
-    addTile(peerId, name, false); // اطمینان از وجود کادر
+    addTile(peerId, name, false);
     updateTileVideo(peerId, stream);
     if(stream.getAudioTracks().length > 0) setupSpeakingDetection(peerId, stream);
   };
@@ -390,7 +395,6 @@ async function handleOffer(peerId, sdp, name) {
   const pc = createPeerConnection(peerId, name);
   await pc.setRemoteDescription(new RTCSessionDescription(sdp));
   
-  // اجرای ICE هایی که در صف مانده بودند
   if (peers[peerId].iceQueue) {
     peers[peerId].iceQueue.forEach(c => pc.addIceCandidate(new RTCIceCandidate(c)).catch(e => console.error(e)));
     peers[peerId].iceQueue = [];
@@ -419,7 +423,7 @@ function handleIce(peerId, candidate) {
     if (pc.remoteDescription && pc.remoteDescription.type) {
       pc.addIceCandidate(new RTCIceCandidate(candidate)).catch(e => console.error(e));
     } else {
-      peers[peerId].iceQueue.push(candidate); // ذخیره در صف اگر هنوز آماده نیست
+      peers[peerId].iceQueue.push(candidate);
     }
   }
 }
@@ -459,11 +463,11 @@ function updateTileVideo(peerId, stream) {
   if(!tile) return;
   const video = tile.querySelector('video');
   video.srcObject = stream;
-  video.play().catch(() => {}); // اطمینان از پخش صدا
+  video.play().catch(() => {});
   
-  if(stream.getVideoTracks().length > 0 && stream.getVideoTracks()[0].enabled) {
-    tile.classList.add('cam-on');
-  }
+  const vTrack = stream.getVideoTracks()[0];
+  if(vTrack && vTrack.enabled) tile.classList.add('cam-on');
+  else tile.classList.remove('cam-on');
 }
 
 function setupSpeakingDetection(peerId, stream) {
@@ -504,12 +508,10 @@ function sendChat() {
   const input = document.getElementById('chat-input');
   const text = input.value.trim();
   if(!text) return;
-  
   const msg = { type: 'chat', name: profile.name, text: text };
   Object.values(dataChannels).forEach(dc => {
     if(dc.readyState === 'open') dc.send(JSON.stringify(msg));
   });
-  
   addChatMessage(profile.name, text, true);
   input.value = '';
 }
@@ -537,6 +539,7 @@ function toggleMic() {
     track.enabled = !track.enabled;
     isMicOn = track.enabled;
     updateMicUI();
+    publish({ type: 'mic-status', from: myId, on: isMicOn });
   }
 }
 
@@ -585,7 +588,7 @@ async function toggleCam() {
     document.getElementById('btn-cam').classList.add('active');
     document.getElementById('btn-cam').classList.remove('off');
   }
-  publish({ type: 'cam', from: myId, on: isCamOn });
+  publish({ type: 'cam-status', from: myId, on: isCamOn });
 }
 
 initApp();
