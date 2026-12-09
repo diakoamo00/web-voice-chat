@@ -2499,6 +2499,18 @@ let brokerFailCount = 0;
 let brokerSwitchTimer = null;
 let isConnecting = false;
 
+// CRITICAL: All users with the same room code MUST use the same broker.
+// We hash the room code to deterministically pick a broker index.
+// This ensures user A and user B with the same room code always connect to the same broker.
+function getBrokerIndexForRoom(code) {
+  let hash = 0;
+  for(let i = 0; i < code.length; i++) {
+    hash = ((hash << 5) - hash) + code.charCodeAt(i);
+    hash = hash & hash; // Convert to 32-bit integer
+  }
+  return Math.abs(hash) % MQTT_BROKERS.length;
+}
+
 function connectMQTT() {
   if(isConnecting) return;
   isConnecting = true;
@@ -2513,9 +2525,11 @@ function connectMQTT() {
   presenceTopic = baseTopic + '/presence/' + myId;
   privateTopic = baseTopic + '/user/' + myId;
 
-  // Pick broker - rotate through list if previous failed
+  // CRITICAL: Use deterministic broker based on room code hash.
+  // All users with the same room code will pick the same broker.
+  currentBrokerIndex = getBrokerIndexForRoom(roomCode);
   const brokerUrl = MQTT_BROKERS[currentBrokerIndex];
-  console.log('[DiyaChat] در حال اتصال به MQTT broker', currentBrokerIndex + 1, ':', brokerUrl);
+  console.log('[DiyaChat] در حال اتصال به MQTT broker', currentBrokerIndex + 1, ':', brokerUrl, '(برای اتاق', roomCode + ')');
 
   const options = {...MQTT_OPTIONS};
   options.will = {
@@ -2727,6 +2741,10 @@ function connectMQTT() {
 }
 
 // Switch to next MQTT broker when current fails
+// Retry connection to the SAME broker - do NOT switch brokers!
+// Switching brokers would cause users in the same room to end up on different brokers
+// and they would never see each other. All users in a room MUST use the same broker
+// (determined by getBrokerIndexForRoom).
 function switchBroker() {
   isConnecting = false;
   if(mqttClient) {
@@ -2735,14 +2753,15 @@ function switchBroker() {
   }
   brokerFailCount = 0;
   reconnectAttempts = 0;
-  currentBrokerIndex = (currentBrokerIndex + 1) % MQTT_BROKERS.length;
-  console.log('[DiyaChat] تعویض به broker', currentBrokerIndex + 1, ':', MQTT_BROKERS[currentBrokerIndex]);
-  toast('در حال اتصال به سرور جایگزین...', 'warning');
+  // Keep the same broker index (determined by room code hash)
+  // Don't change currentBrokerIndex!
+  console.log('[DiyaChat] تلاش مجدد برای اتصال به همان broker', currentBrokerIndex + 1, ':', MQTT_BROKERS[currentBrokerIndex]);
+  toast('در حال تلاش مجدد برای اتصال...', 'warning');
 
-  // Wait a moment before trying next broker
+  // Wait a moment before retrying the same broker
   brokerSwitchTimer = setTimeout(() => {
     connectMQTT();
-  }, 1500);
+  }, 2000);
 }
 
 // Stale peer detection - remove peers we haven't heard from in 30s
