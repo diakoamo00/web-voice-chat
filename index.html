@@ -195,7 +195,9 @@ input, textarea, select { font-family: inherit; outline: none; }
   box-shadow: 0 15px 40px var(--primary-glow), inset 0 1px 0 rgba(255,255,255,0.3);
   position: relative;
   animation: logoFloat 4s ease-in-out infinite;
+  overflow: hidden;
 }
+.logo-mark svg { width: 100%; height: 100%; display: block; }
 @keyframes logoFloat {
   0%, 100% { transform: translateY(0); box-shadow: 0 15px 40px var(--primary-glow), inset 0 1px 0 rgba(255,255,255,0.3); }
   50% { transform: translateY(-6px); box-shadow: 0 25px 50px var(--primary-glow), inset 0 1px 0 rgba(255,255,255,0.3); }
@@ -211,6 +213,7 @@ input, textarea, select { font-family: inherit; outline: none; }
   border: 3px solid var(--surface);
   border-radius: 50%;
   box-shadow: 0 0 12px var(--success);
+  z-index: 2;
 }
 .logo-text {
   font-size: 34px;
@@ -546,9 +549,13 @@ input, textarea, select { font-family: inherit; outline: none; }
   padding-bottom: 70px;
   -webkit-overflow-scrolling: touch;
 }
-.page { display: none; padding: 32px 40px; animation: fadeIn 0.4s var(--transition-bounce); max-width: 1100px; width: 100%; margin: 0 auto; }
-.page.active { display: block; }
-@keyframes fadeIn { from { opacity: 0; transform: translateY(15px); } to { opacity: 1; transform: translateY(0); } }
+.page { display: none; padding: 32px 40px; max-width: 1100px; width: 100%; margin: 0 auto; }
+/* When page becomes active, it animates in smoothly - using a class that triggers the animation */
+.page.active { display: block; animation: pageSlideIn 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+@keyframes pageSlideIn {
+  from { opacity: 0; transform: translateY(20px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
 
 .page-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 28px; gap: 16px; flex-wrap: wrap; }
 .page-title { font-size: 28px; font-weight: 800; background: linear-gradient(135deg, var(--text), var(--text-muted)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
@@ -1449,16 +1456,39 @@ input, textarea, select { font-family: inherit; outline: none; }
 
 /* Hide bottom nav on fullscreen */
 .tile.fullscreen ~ .bottom-nav { display: none !important; }
+
+/* ============== APP VERSION (bottom corner, small and faded) ============== */
+.app-version {
+  position: fixed;
+  bottom: 8px;
+  left: 12px;
+  font-size: 10px;
+  color: var(--text-dim);
+  opacity: 0.5;
+  z-index: 40;
+  font-family: monospace;
+  letter-spacing: 0.5px;
+  pointer-events: none;
+  user-select: none;
+}
+.app-version.room-mode { display: none; }
+#room-screen:not(.hidden) ~ .app-version { display: none; }
+@media (max-width: 768px) {
+  .app-version { bottom: 60px; }
+}
 </style>
 </head>
 <body>
 
 <div id="toast-container" class="toast-container"></div>
 
+<!-- App version indicator (bottom-left, small and faded) -->
+<div id="app-version" class="app-version">نسخه 1.1.0</div>
+
 <!-- ============== AUTH SCREEN ============== -->
 <div id="auth-screen">
   <div class="auth-box">
-    <div class="logo-mark">د</div>
+    <div class="logo-mark" id="auth-logo"></div>
     <div class="logo-text">دیاچت</div>
     <div class="auth-sub">ارتباط امن، سریع و بدون سرور</div>
 
@@ -1526,7 +1556,7 @@ input, textarea, select { font-family: inherit; outline: none; }
 <div id="main-screen" class="hidden">
   <div class="sidebar">
     <div class="sidebar-header">
-      <div class="logo-mark">د</div>
+      <div class="logo-mark" id="sidebar-logo"></div>
       <div class="logo-text">دیاچت</div>
     </div>
     <div class="sidebar-nav">
@@ -2066,6 +2096,43 @@ function setButtonLoading(btn, loading, originalText) {
   }
 }
 
+// ============== APP VERSION ==============
+const APP_VERSION = '1.1.0';
+
+// ============== LOGO ==============
+// DiyaChat logo - a stylized speech bubble with sound waves forming the letter "د"
+function getLogoSVG() {
+  return `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <linearGradient id="logoGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#ffffff" stop-opacity="0.95"/>
+        <stop offset="100%" stop-color="#ffffff" stop-opacity="0.7"/>
+      </linearGradient>
+      <linearGradient id="logoGradInner" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#ffffff" stop-opacity="0.4"/>
+        <stop offset="100%" stop-color="#ffffff" stop-opacity="0.1"/>
+      </linearGradient>
+    </defs>
+    <!-- Speech bubble background -->
+    <path d="M 25 25 Q 25 18 32 18 L 68 18 Q 75 18 75 25 L 75 55 Q 75 62 68 62 L 45 62 L 35 72 L 37 62 L 32 62 Q 25 62 25 55 Z"
+          fill="url(#logoGrad)" opacity="0.95"/>
+    <!-- Sound wave bars inside (representing voice/chat) -->
+    <rect x="38" y="32" width="4" height="16" rx="2" fill="#6366f1"/>
+    <rect x="46" y="28" width="4" height="24" rx="2" fill="#a855f7"/>
+    <rect x="54" y="34" width="4" height="12" rx="2" fill="#ec4899"/>
+    <!-- Highlight -->
+    <path d="M 28 22 Q 30 19 34 19 L 50 19" stroke="url(#logoGradInner)" stroke-width="1.5" fill="none" opacity="0.6"/>
+  </svg>`;
+}
+
+function renderLogos() {
+  document.querySelectorAll('.logo-mark').forEach(el => {
+    if(!el.querySelector('svg')) {
+      el.innerHTML = getLogoSVG();
+    }
+  });
+}
+
 // ============== AUTH ==============
 function switchAuthTab(tab) {
   document.getElementById('tab-login').classList.toggle('active', tab === 'login');
@@ -2148,6 +2215,12 @@ function confirmLogout() {
 
 // ============== APP INIT ==============
 function initApp() {
+  // Render logos on all logo-mark elements
+  renderLogos();
+  // Update version display
+  const versionEl = document.getElementById('app-version');
+  if(versionEl) versionEl.textContent = 'نسخه ' + APP_VERSION;
+
   if(currentUser) {
     document.getElementById('auth-screen').classList.add('hidden');
     document.getElementById('main-screen').classList.remove('hidden');
@@ -2167,7 +2240,11 @@ function initApp() {
 function navTo(page) {
   document.querySelectorAll('.sidebar .nav-item').forEach(el => el.classList.remove('active'));
   document.querySelectorAll('.bottom-nav .nav-item').forEach(el => el.classList.remove('active'));
-  document.querySelectorAll('.page').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.page').forEach(el => {
+    el.classList.remove('active');
+    // Force reflow to reset animation
+    void el.offsetWidth;
+  });
 
   const sidebarItems = document.querySelectorAll('.sidebar .nav-item');
   const bottomItems = document.querySelectorAll('.bottom-nav .nav-item');
@@ -2180,10 +2257,10 @@ function navTo(page) {
 
   if(idx >= 0) {
     if(sidebarItems[idx]) sidebarItems[idx].classList.add('active');
-    // bottom nav: home(0), friends(1), history(2), settings(3)
     const bottomMap = {home: 0, friends: 1, history: 2, settings: 3};
     if(bottomItems[bottomMap[page]]) bottomItems[bottomMap[page]].classList.add('active');
   }
+  // Add active class - this triggers the animation
   document.getElementById('page-' + page).classList.add('active');
 }
 
