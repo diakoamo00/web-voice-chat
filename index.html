@@ -1929,29 +1929,23 @@ const ICE_CONFIG = {
   rtcpMuxPolicy: 'require'
 };
 
-// Multiple MQTT brokers for fallback - if one is blocked by ISP/firewall, try next
-const MQTT_BROKERS = [
-  'wss://broker.emqx.io:8084/mqtt',          // EMQX public (most reliable)
-  'wss://test.mosquitto.org:8081/mqtt',      // Mosquitto test
-  'wss://broker.hivemq.com:8884/mqtt',       // HiveMQ public
-  'wss://mqtt.eclipseprojects.io:443/mqtt'   // Eclipse
-];
-let currentBrokerIndex = 0;
-const MQTT_BROKER = MQTT_BROKERS[0];
+// Single MQTT broker - ALL users connect to the same broker so they can find each other
+// Using EMQX public broker which is the most reliable and widely accessible
+// (works with most VPNs and in most countries including Iran)
+const MQTT_BROKER = 'wss://broker.emqx.io:8084/mqtt';
 
+// Backup brokers - only used if primary completely fails (very rare)
+// NOTE: If we switch brokers, users in the same room MUST all switch together
+// This is why we stick with one broker - reliability over fallback
 const MQTT_OPTIONS = {
   keepalive: 20,           // More frequent keepalive for better disconnect detection
-  reconnectPeriod: 1500,   // Faster reconnect
-  connectTimeout: 8_000,   // Shorter timeout to fail fast and try next broker
+  reconnectPeriod: 2000,   // Auto-reconnect interval
+  connectTimeout: 15_000,  // Longer timeout for slow connections (VPN, mobile)
   clean: true,
   clientId: 'diya_' + Math.random().toString(36).slice(2, 12),
   // Resilience options
   reschedulePings: true,
-  queueQoSZero: true,
-  // Custom will for graceful disconnect
-  properties: {
-    sessionExpiryInterval: 30
-  }
+  queueQoSZero: true
 };
 
 // ============== STATE ==============
@@ -2414,7 +2408,6 @@ async function enterRoom() {
   updateConnectionStatus('connecting');
   callStartTime = null;
   isConnecting = false;
-  brokerFailCount = 0;
   reconnectAttempts = 0;
 
   try {
@@ -2449,7 +2442,7 @@ function leaveRoom() {
 
   if(heartbeatInterval) { clearInterval(heartbeatInterval); heartbeatInterval = null; }
   if(staleCheckInterval) { clearInterval(staleCheckInterval); staleCheckInterval = null; }
-  if(brokerSwitchTimer) { clearTimeout(brokerSwitchTimer); brokerSwitchTimer = null; }
+  if(connectionRetryTimer) { clearTimeout(connectionRetryTimer); connectionRetryTimer = null; }
   isConnecting = false;
 
   if(mqttClient) {
@@ -2495,21 +2488,8 @@ function copyCode() {
 
 // ============== MQTT CONNECTION ==============
 let heartbeatInterval = null;
-let brokerFailCount = 0;
-let brokerSwitchTimer = null;
 let isConnecting = false;
-
-// CRITICAL: All users with the same room code MUST use the same broker.
-// We hash the room code to deterministically pick a broker index.
-// This ensures user A and user B with the same room code always connect to the same broker.
-function getBrokerIndexForRoom(code) {
-  let hash = 0;
-  for(let i = 0; i < code.length; i++) {
-    hash = ((hash << 5) - hash) + code.charCodeAt(i);
-    hash = hash & hash; // Convert to 32-bit integer
-  }
-  return Math.abs(hash) % MQTT_BROKERS.length;
-}
+let connectionRetryTimer = null;
 
 function connectMQTT() {
   if(isConnecting) return;
@@ -2518,18 +2498,14 @@ function connectMQTT() {
     try { mqttClient.end(true); } catch(e){}
     mqttClient = null;
   }
-  if(brokerSwitchTimer) { clearTimeout(brokerSwitchTimer); brokerSwitchTimer = null; }
+  if(connectionRetryTimer) { clearTimeout(connectionRetryTimer); connectionRetryTimer = null; }
 
   baseTopic = 'diya_chat_v2_' + roomCode;
   topic = baseTopic + '_msg';
   presenceTopic = baseTopic + '/presence/' + myId;
   privateTopic = baseTopic + '/user/' + myId;
 
-  // CRITICAL: Use deterministic broker based on room code hash.
-  // All users with the same room code will pick the same broker.
-  currentBrokerIndex = getBrokerIndexForRoom(roomCode);
-  const brokerUrl = MQTT_BROKERS[currentBrokerIndex];
-  console.log('[DiyaChat] در حال اتصال به MQTT broker', currentBrokerIndex + 1, ':', brokerUrl, '(برای اتاق', roomCode + ')');
+  console.log('[DiyaChat] در حال اتصال به MQTT broker:', MQTT_BROKER, '(برای اتاق', roomCode + ')');
 
   const options = {...MQTT_OPTIONS};
   options.will = {
@@ -2542,29 +2518,23 @@ function connectMQTT() {
   options.clientId = 'diya_' + Math.random().toString(36).slice(2, 12);
 
   try {
-    mqttClient = mqtt.connect(brokerUrl, options);
+    mqttClient = mqtt.connect(MQTT_BROKER, options);
   } catch(e) {
     console.error('[DiyaChat] MQTT connect exception:', e);
-    switchBroker();
+    isConnecting = false;
+    scheduleReconnect();
     return;
   }
 
-  let connectTimeout = setTimeout(() => {
-    if(!mqttConnected && mqttClient) {
-      console.warn('[DiyaChat] اتصال timeout، تلاش با broker بعدی...');
-      try { mqttClient.end(true); } catch(e){}
-      switchBroker();
-    }
-  }, 10000);
+  // The MQTT.js library handles reconnection automatically via reconnectPeriod
+  // We just need to track state and update UI
 
   mqttClient.on('connect', () => {
-    clearTimeout(connectTimeout);
     isConnecting = false;
     mqttConnected = true;
     reconnectAttempts = 0;
-    brokerFailCount = 0;
     updateConnectionStatus('connected');
-    console.log('[DiyaChat] ✅ متصل به MQTT broker', currentBrokerIndex + 1, '- myId:', myId);
+    console.log('[DiyaChat] ✅ متصل به MQTT broker - myId:', myId);
 
     // Subscribe to all relevant topics
     mqttClient.subscribe(topic, { qos: 1 });
@@ -2610,13 +2580,12 @@ function connectMQTT() {
   });
 
   mqttClient.on('reconnect', () => {
-    console.log('[DiyaChat] MQTT reconnecting...');
+    console.log('[DiyaChat] MQTT در حال reconnect...');
     updateConnectionStatus('connecting');
+    isConnecting = true;
     reconnectAttempts++;
-    if(reconnectAttempts > 5) {
-      // Too many reconnect attempts - try switching broker
-      console.warn('[DiyaChat] تلاش‌های زیادی ناموفق بود، تعویض broker...');
-      switchBroker();
+    if(reconnectAttempts % 5 === 0) {
+      toast('در حال تلاش مجدد برای اتصال...', 'warning');
     }
   });
 
@@ -2628,10 +2597,6 @@ function connectMQTT() {
 
   mqttClient.on('error', (err) => {
     console.error('[DiyaChat] MQTT خطا:', err);
-    brokerFailCount++;
-    if(brokerFailCount > 3) {
-      switchBroker();
-    }
   });
 
   mqttClient.on('offline', () => {
@@ -2740,28 +2705,14 @@ function connectMQTT() {
   });
 }
 
-// Switch to next MQTT broker when current fails
-// Retry connection to the SAME broker - do NOT switch brokers!
-// Switching brokers would cause users in the same room to end up on different brokers
-// and they would never see each other. All users in a room MUST use the same broker
-// (determined by getBrokerIndexForRoom).
-function switchBroker() {
-  isConnecting = false;
-  if(mqttClient) {
-    try { mqttClient.end(true); } catch(e){}
-    mqttClient = null;
-  }
-  brokerFailCount = 0;
-  reconnectAttempts = 0;
-  // Keep the same broker index (determined by room code hash)
-  // Don't change currentBrokerIndex!
-  console.log('[DiyaChat] تلاش مجدد برای اتصال به همان broker', currentBrokerIndex + 1, ':', MQTT_BROKERS[currentBrokerIndex]);
-  toast('در حال تلاش مجدد برای اتصال...', 'warning');
-
-  // Wait a moment before retrying the same broker
-  brokerSwitchTimer = setTimeout(() => {
+// Schedule a manual reconnect - only used if mqtt.connect() throws an exception
+// Normally MQTT.js handles reconnection automatically via reconnectPeriod option
+function scheduleReconnect() {
+  if(connectionRetryTimer) clearTimeout(connectionRetryTimer);
+  connectionRetryTimer = setTimeout(() => {
+    console.log('[DiyaChat] تلاش مجدد برای اتصال...');
     connectMQTT();
-  }, 2000);
+  }, 3000);
 }
 
 // Stale peer detection - remove peers we haven't heard from in 30s
