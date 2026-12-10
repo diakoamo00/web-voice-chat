@@ -180,24 +180,25 @@ input, textarea, select { font-family: inherit; outline: none; }
 }
 @keyframes scaleIn { from { transform: scale(0.92) translateY(20px); opacity: 0; } to { transform: scale(1) translateY(0); opacity: 1; } }
 
+/* Logo as styled letter "د" - clean, modern, no SVG */
 .logo-mark {
   width: 72px;
   height: 72px;
   margin: 0 auto 18px;
-  background: linear-gradient(135deg, #6366f1, #a855f7, #ec4899);
+  background: linear-gradient(135deg, #6366f1 0%, #a855f7 50%, #ec4899 100%);
   border-radius: 22px;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 36px;
-  font-weight: 800;
+  font-size: 44px;
+  font-weight: 900;
   color: white;
   box-shadow: 0 15px 40px var(--primary-glow), inset 0 1px 0 rgba(255,255,255,0.3);
   position: relative;
   animation: logoFloat 4s ease-in-out infinite;
-  overflow: hidden;
+  font-family: 'Vazirmatn', sans-serif;
+  text-shadow: 0 2px 8px rgba(0,0,0,0.2);
 }
-.logo-mark svg { width: 100%; height: 100%; display: block; }
 @keyframes logoFloat {
   0%, 100% { transform: translateY(0); box-shadow: 0 15px 40px var(--primary-glow), inset 0 1px 0 rgba(255,255,255,0.3); }
   50% { transform: translateY(-6px); box-shadow: 0 25px 50px var(--primary-glow), inset 0 1px 0 rgba(255,255,255,0.3); }
@@ -559,6 +560,14 @@ input, textarea, select { font-family: inherit; outline: none; }
 
 .page-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 28px; gap: 16px; flex-wrap: wrap; }
 .page-title { font-size: 28px; font-weight: 800; background: linear-gradient(135deg, var(--text), var(--text-muted)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+.wave-icon { transform-origin: 70% 70%; animation: wave 2.5s ease-in-out infinite; }
+@keyframes wave {
+  0%, 60%, 100% { transform: rotate(0deg); }
+  10%, 30% { transform: rotate(14deg); }
+  20% { transform: rotate(-8deg); }
+  40% { transform: rotate(10deg); }
+  50% { transform: rotate(-4deg); }
+}
 .page-subtitle { color: var(--text-muted); font-size: 14px; margin-top: 4px; }
 
 .card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
@@ -1507,6 +1516,371 @@ input, textarea, select { font-family: inherit; outline: none; }
 @media (max-width: 768px) {
   .app-version { bottom: 62px; font-size: 11px; }
 }
+
+/* ============== PRIVATE CHAT (پیوی) ============== */
+.dm-layout {
+  display: flex;
+  gap: 16px;
+  height: calc(100vh - 180px);
+  min-height: 500px;
+}
+.dm-sidebar {
+  width: 320px;
+  flex-shrink: 0;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.dm-sidebar-header {
+  padding: 16px;
+  border-bottom: 1px solid var(--border);
+  font-weight: 700;
+  font-size: 15px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.dm-search {
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border);
+}
+.dm-search input {
+  width: 100%;
+  padding: 9px 14px;
+  background: var(--bg-2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  color: var(--text);
+  font-size: 13px;
+  transition: var(--transition);
+}
+.dm-search input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-soft); }
+.dm-friends-list {
+  flex: 1;
+  overflow-y: auto;
+  padding: 8px;
+}
+.dm-friend-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: var(--transition);
+  margin-bottom: 4px;
+}
+.dm-friend-item:hover { background: var(--surface-2); }
+.dm-friend-item.active { background: var(--primary-soft); }
+.dm-friend-item .user-avatar { width: 36px; height: 36px; font-size: 13px; }
+.dm-friend-info { flex: 1; min-width: 0; }
+.dm-friend-name { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dm-friend-last { font-size: 11px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; direction: ltr; text-align: right; }
+.dm-friend-badge {
+  background: var(--primary);
+  color: white;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 10px;
+  min-width: 18px;
+  text-align: center;
+}
+
+.dm-chat {
+  flex: 1;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.dm-chat-header {
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: var(--surface-2);
+}
+.dm-chat-header .user-avatar { width: 40px; height: 40px; font-size: 15px; }
+.dm-chat-header-info { flex: 1; }
+.dm-chat-header-name { font-weight: 700; font-size: 15px; }
+.dm-chat-header-status { font-size: 11px; color: var(--text-muted); display: flex; align-items: center; gap: 5px; }
+.dm-chat-header-status .dot { width: 7px; height: 7px; background: var(--success); border-radius: 50%; }
+.dm-chat-header-actions { display: flex; gap: 8px; }
+.dm-chat-header-actions button {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--bg-2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: var(--transition);
+  color: var(--text-muted);
+}
+.dm-chat-header-actions button:hover { background: var(--surface-hover); color: var(--text); }
+
+.dm-messages {
+  flex: 1;
+  overflow-y: auto;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background: var(--bg);
+}
+.dm-msg {
+  max-width: 70%;
+  display: flex;
+  flex-direction: column;
+  animation: dmMsgIn 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+@keyframes dmMsgIn {
+  from { opacity: 0; transform: translateY(8px) scale(0.95); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.dm-msg.self { align-self: flex-end; align-items: flex-end; }
+.dm-msg-bubble {
+  background: var(--surface-2);
+  padding: 10px 14px;
+  border-radius: 16px;
+  border-bottom-right-radius: 4px;
+  font-size: 14px;
+  line-height: 1.6;
+  word-wrap: break-word;
+  word-break: break-word;
+  box-shadow: var(--shadow-sm);
+}
+.dm-msg.self .dm-msg-bubble {
+  background: linear-gradient(135deg, var(--primary), var(--purple));
+  color: white;
+  border-bottom-right-radius: 16px;
+  border-bottom-left-radius: 4px;
+  box-shadow: 0 4px 12px var(--primary-glow);
+}
+.dm-msg-time { font-size: 10px; color: var(--text-dim); margin-top: 4px; margin-right: 4px; }
+.dm-msg.self .dm-msg-time { margin-right: 0; margin-left: 4px; }
+.dm-msg-image { max-width: 100%; border-radius: 12px; cursor: pointer; }
+.dm-msg-voice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  background: var(--surface-2);
+  border-radius: 16px;
+  cursor: pointer;
+  min-width: 160px;
+}
+.dm-msg.self .dm-msg-voice { background: linear-gradient(135deg, var(--primary), var(--purple)); color: white; }
+.dm-msg-room-code {
+  background: var(--surface-2);
+  padding: 14px;
+  border-radius: 16px;
+  border: 2px solid var(--primary);
+  text-align: center;
+  min-width: 200px;
+}
+.dm-msg-room-code .code-label { font-size: 11px; color: var(--text-muted); margin-bottom: 6px; }
+.dm-msg-room-code .code-value { font-family: monospace; font-size: 22px; font-weight: 700; color: var(--primary-light); letter-spacing: 2px; margin-bottom: 8px; }
+.dm-msg-room-code button {
+  width: 100%;
+  padding: 8px;
+  background: linear-gradient(135deg, var(--primary), var(--purple));
+  color: white;
+  border-radius: 10px;
+  font-weight: 600;
+  font-size: 12px;
+  transition: var(--transition);
+}
+.dm-msg-room-code button:hover { transform: translateY(-1px); }
+
+.dm-input {
+  padding: 14px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  gap: 8px;
+  align-items: flex-end;
+  background: var(--surface-2);
+}
+.dm-input-actions { display: flex; gap: 4px; }
+.dm-input-actions button {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: var(--bg-2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: var(--transition);
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+.dm-input-actions button:hover { background: var(--surface-hover); color: var(--text); }
+.dm-input-actions button.recording { background: var(--danger); color: white; animation: recordPulse 1s infinite; }
+@keyframes recordPulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.4); }
+  50% { box-shadow: 0 0 0 8px rgba(239, 68, 68, 0); }
+}
+.dm-input input {
+  flex: 1;
+  padding: 11px 16px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  color: var(--text);
+  font-size: 14px;
+  transition: var(--transition);
+}
+.dm-input input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-soft); }
+.dm-send-btn {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--primary), var(--purple));
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: var(--transition);
+  box-shadow: 0 4px 12px var(--primary-glow);
+}
+.dm-send-btn:hover { transform: scale(1.08); }
+
+.dm-empty {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-muted);
+  text-align: center;
+  padding: 40px;
+}
+.dm-empty svg { width: 60px; height: 60px; opacity: 0.3; margin-bottom: 14px; }
+.dm-empty h3 { font-size: 16px; color: var(--text); margin-bottom: 6px; }
+.dm-empty p { font-size: 13px; }
+
+/* ============== INVITE TO ROOM MODAL ============== */
+.invite-modal {
+  max-width: 480px;
+  text-align: right;
+}
+.invite-friends-list {
+  max-height: 400px;
+  overflow-y: auto;
+  margin: 16px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.invite-friend-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: var(--transition);
+  background: var(--bg-2);
+  border: 1px solid var(--border);
+}
+.invite-friend-item:hover { border-color: var(--primary); }
+.invite-friend-item.selected {
+  background: var(--primary-soft);
+  border-color: var(--primary);
+}
+.invite-friend-item .user-avatar { width: 40px; height: 40px; font-size: 14px; }
+.invite-friend-item .friend-info { flex: 1; }
+.invite-friend-item .friend-name { font-weight: 600; font-size: 14px; }
+.invite-friend-item .friend-username { font-size: 12px; color: var(--text-muted); direction: ltr; text-align: right; }
+.invite-check {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 2px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: var(--transition);
+}
+.invite-friend-item.selected .invite-check {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: white;
+}
+
+/* ============== ROOM INVITE NOTIFICATION ============== */
+.room-invite-toast {
+  position: fixed;
+  top: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--surface-glass);
+  backdrop-filter: blur(20px);
+  border: 1px solid var(--primary);
+  border-radius: var(--radius);
+  padding: 16px 20px;
+  box-shadow: 0 15px 40px rgba(99, 102, 241, 0.3);
+  z-index: 9998;
+  max-width: 380px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  animation: inviteSlideIn 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+@keyframes inviteSlideIn {
+  from { transform: translate(-50%, -60px); opacity: 0; }
+  to { transform: translate(-50%, 0); opacity: 1; }
+}
+.room-invite-toast.fade-out { animation: inviteSlideOut 0.3s forwards; }
+@keyframes inviteSlideOut {
+  to { transform: translate(-50%, -60px); opacity: 0; }
+}
+.room-invite-toast .invite-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, var(--primary), var(--purple));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  flex-shrink: 0;
+}
+.room-invite-toast .invite-content { flex: 1; }
+.room-invite-toast .invite-title { font-weight: 700; font-size: 14px; margin-bottom: 2px; }
+.room-invite-toast .invite-desc { font-size: 12px; color: var(--text-muted); }
+.room-invite-toast .invite-actions { display: flex; gap: 6px; }
+.room-invite-toast .invite-actions button {
+  padding: 7px 14px;
+  border-radius: 9px;
+  font-weight: 600;
+  font-size: 12px;
+  transition: var(--transition);
+}
+.room-invite-toast .btn-accept {
+  background: linear-gradient(135deg, var(--primary), var(--purple));
+  color: white;
+}
+.room-invite-toast .btn-reject {
+  background: var(--surface-2);
+  color: var(--text-muted);
+}
+
+@media (max-width: 768px) {
+  .dm-layout { flex-direction: column; height: calc(100vh - 160px); }
+  .dm-sidebar { width: 100%; height: 200px; }
+  .dm-friends-list { display: flex; gap: 8px; overflow-x: auto; overflow-y: hidden; padding: 8px; }
+  .dm-friend-item { flex: 0 0 140px; flex-direction: column; text-align: center; margin-bottom: 0; }
+  .dm-friend-item .user-avatar { margin: 0 auto; }
+}
 </style>
 </head>
 <body>
@@ -1519,7 +1893,7 @@ input, textarea, select { font-family: inherit; outline: none; }
 <!-- ============== AUTH SCREEN ============== -->
 <div id="auth-screen">
   <div class="auth-box">
-    <div class="logo-mark" id="auth-logo"></div>
+    <div class="logo-mark">د</div>
     <div class="logo-text">دیاچت</div>
     <div class="auth-sub">ارتباط امن، سریع و بدون سرور</div>
 
@@ -1587,7 +1961,7 @@ input, textarea, select { font-family: inherit; outline: none; }
 <div id="main-screen" class="hidden">
   <div class="sidebar">
     <div class="sidebar-header">
-      <div class="logo-mark" id="sidebar-logo"></div>
+      <div class="logo-mark">د</div>
       <div class="logo-text">دیاچت</div>
     </div>
     <div class="sidebar-nav">
@@ -1629,7 +2003,7 @@ input, textarea, select { font-family: inherit; outline: none; }
     <div id="page-home" class="page active">
       <div class="page-header">
         <div>
-          <h1 class="page-title">خوش آمدید، <span id="home-name"></span> 👋</h1>
+          <h1 class="page-title">خوش آمدید، <span id="home-name"></span> <svg class="wave-icon" viewBox="0 0 24 24" style="width:32px;height:32px;display:inline-block;vertical-align:middle;margin-right:4px"><path fill="#fbbf24" d="M18 11V5.5c0-.83-.67-1.5-1.5-1.5S15 4.67 15 5.5V11h-1V4.5C14 3.67 13.33 3 12.5 3S11 3.67 11 4.5V11h-1V5.5C10 4.67 9.33 4 8.5 4S7 4.67 7 5.5V11H6V8.5C6 7.67 5.33 7 4.5 7S3 7.67 3 8.5V14c0 4.42 3.58 8 8 8s8-3.58 8-8v-3z"/></svg></h1>
           <div class="page-subtitle">آماده برقراری تماس هستید؟</div>
         </div>
       </div>
@@ -1697,28 +2071,54 @@ input, textarea, select { font-family: inherit; outline: none; }
     <div id="page-friends" class="page">
       <div class="page-header">
         <div>
-          <h1 class="page-title">دوستان</h1>
-          <div class="page-subtitle" id="friends-count">مدیریت لیست دوستان</div>
+          <h1 class="page-title">پیوی و دوستان</h1>
+          <div class="page-subtitle" id="friends-count">چت خصوصی با دوستان</div>
         </div>
+        <button class="btn-secondary" onclick="openAddFriendModal()">
+          <svg class="icon-sm" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+          افزودن دوست
+        </button>
       </div>
-      <div class="card-grid">
-        <div class="card">
-          <div class="card-icon purple">
-            <svg class="icon-lg" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="8.5" cy="7" r="4"></circle><line x1="20" y1="8" x2="20" y2="14"></line><line x1="23" y1="11" x2="17" y2="11"></line></svg>
+      <div class="dm-layout" id="dm-layout">
+        <!-- Friends list sidebar -->
+        <div class="dm-sidebar">
+          <div class="dm-sidebar-header">
+            <span>دوستان (<span id="dm-friends-count">۰</span>)</span>
           </div>
-          <h3>افزودن دوست</h3>
-          <p>نام کاربری دوست خود را وارد کنید تا در لیست شما ذخیره شود.</p>
-          <div class="input-row">
-            <input type="text" id="friend-username" placeholder="username" dir="ltr" style="text-align:left">
+          <div class="dm-search">
+            <input type="text" id="dm-search-input" placeholder="جستجوی دوست..." oninput="filterDMFriends(this.value)">
           </div>
-          <button class="btn-secondary" onclick="addFriend()">
-            افزودن به لیست
-          </button>
+          <div class="dm-friends-list" id="dm-friends-list"></div>
         </div>
-      </div>
-      <div style="margin-top:24px">
-        <h3 style="font-size:16px;font-weight:700;margin-bottom:14px">لیست دوستان</h3>
-        <div id="friends-list" class="friends-list"></div>
+        <!-- Chat area -->
+        <div class="dm-chat" id="dm-chat-area">
+          <div class="dm-empty" id="dm-empty-state">
+            <svg viewBox="0 0 24 24" style="stroke:currentColor;stroke-width:1.5;fill:none;stroke-linecap:round;stroke-linejoin:round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+            <h3>یک دوست را انتخاب کنید</h3>
+            <p>برای شروع چت خصوصی، از لیست دوستان یک نفر را انتخاب کنید</p>
+          </div>
+          <div id="dm-chat-content" class="hidden" style="display:flex;flex-direction:column;flex:1;">
+            <div class="dm-chat-header" id="dm-chat-header"></div>
+            <div class="dm-messages" id="dm-messages"></div>
+            <div class="dm-input">
+              <div class="dm-input-actions">
+                <button onclick="sendDMImage()" title="ارسال عکس">
+                  <svg class="icon-sm" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
+                </button>
+                <button id="dm-voice-btn" onclick="toggleDMVoiceRecord()" title="ارسال ویس">
+                  <svg class="icon-sm" viewBox="0 0 24 24"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><line x1="12" y1="19" x2="12" y2="22"></line></svg>
+                </button>
+                <button onclick="sendDMRoomCode()" title="ارسال کد اتاق">
+                  <svg class="icon-sm" viewBox="0 0 24 24"><path d="M23 7l-7 5 7 5V7z"></path><rect x="1" y="5" width="15" height="14" rx="2" ry="2"></rect></svg>
+                </button>
+              </div>
+              <input type="text" id="dm-input-text" placeholder="پیام بنویسید..." onkeydown="if(event.key==='Enter') sendDMMessage()">
+              <button class="dm-send-btn" onclick="sendDMMessage()">
+                <svg class="icon-sm" viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
+              </button>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -1824,6 +2224,10 @@ input, textarea, select { font-family: inherit; outline: none; }
         <span class="dot connecting"></span>
         <span id="connection-text">در حال اتصال...</span>
       </div>
+      <button class="btn-secondary" style="padding:8px 14px;font-size:12px" onclick="openInviteModal()">
+        <svg class="icon-sm" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="8.5" cy="7" r="4"></circle><line x1="20" y1="8" x2="20" y2="14"></line><line x1="23" y1="11" x2="17" y2="11"></line></svg>
+        <span>دعوت دوستان</span>
+      </button>
       <button class="leave-btn" onclick="leaveRoom()">
         <svg class="icon-sm" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
         <span>خروج</span>
@@ -1871,6 +2275,44 @@ input, textarea, select { font-family: inherit; outline: none; }
     <div class="emoji-picker" id="emoji-picker"></div>
   </div>
 </div>
+
+<!-- ============== ADD FRIEND MODAL ============== -->
+<div class="modal-overlay" id="add-friend-modal">
+  <div class="modal">
+    <h2>افزودن دوست</h2>
+    <div class="modal-desc">نام کاربری دوست خود را وارد کنید</div>
+    <div class="input-group" style="text-align:right">
+      <label>نام کاربری</label>
+      <div class="input-wrap">
+        <input type="text" id="add-friend-username" placeholder="username" dir="ltr" style="text-align:left" class="no-icon" onkeydown="if(event.key==='Enter') confirmAddFriend()">
+      </div>
+    </div>
+    <div style="display:flex;gap:10px;margin-top:20px">
+      <button class="btn-secondary" style="flex:1" onclick="closeAddFriendModal()">انصراف</button>
+      <button class="btn-main" style="flex:2;margin:0" onclick="confirmAddFriend()">افزودن</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============== INVITE TO ROOM MODAL ============== -->
+<div class="modal-overlay" id="invite-modal">
+  <div class="modal invite-modal">
+    <h2 style="text-align:center">دعوت دوستان به اتاق</h2>
+    <div class="modal-desc" style="text-align:center">دوستان خود را برای ورود به اتاق انتخاب کنید</div>
+    <div style="background:var(--bg-2);border:1px solid var(--border);border-radius:12px;padding:12px;margin-bottom:8px;text-align:center">
+      <div style="font-size:11px;color:var(--text-muted);margin-bottom:4px">کد اتاق شما</div>
+      <div id="invite-room-code" style="font-family:monospace;font-size:20px;font-weight:700;color:var(--primary-light);letter-spacing:2px"></div>
+    </div>
+    <div class="invite-friends-list" id="invite-friends-list"></div>
+    <div style="display:flex;gap:10px;margin-top:16px">
+      <button class="btn-secondary" style="flex:1" onclick="closeInviteModal()">انصراف</button>
+      <button class="btn-main" style="flex:2;margin:0" id="invite-send-btn" onclick="sendInvites()" disabled>ارسال دعوت</button>
+    </div>
+  </div>
+</div>
+
+<!-- Hidden file input for image upload -->
+<input type="file" id="dm-image-input" accept="image/*" class="hidden" onchange="handleDMImageSelect(event)">
 
 <!-- ============== PROFILE MODAL ============== -->
 <div class="modal-overlay" id="profile-modal">
@@ -1966,7 +2408,8 @@ const STORAGE_KEYS = {
   CURRENT: 'diya_current_user_v2',
   FRIENDS: (u) => 'diya_friends_' + u,
   HISTORY: 'diya_history_v2',
-  SETTINGS: 'diya_settings_v2'
+  SETTINGS: 'diya_settings_v2',
+  DM_MESSAGES: (u) => 'diya_dm_' + u,  // Private chat messages per user
 };
 
 const EMOJIS = ['😀','😂','😍','🥰','😎','🤔','😢','😭','😡','👍','👎','❤️','🔥','✨','🎉','🎁','💀','🤝','🙏','👏','💯','🤣','😊','😘','😴','🤯','🥳','😱','🤗','😅','🙄','😤','😈','👻','🎮','🎯','🏆','⚽','🏀','🎮','🕹️','💻','📱','⏰','💤','⚡','🌈','☕'];
@@ -2067,6 +2510,19 @@ let screenShareStreams = {}; // peerId -> stream for tracking remote screen shar
 let latestScreenShareId = null; // ID of the latest screen share tile
 let fullscreenTileId = null; // ID of tile in fullscreen mode
 
+// Private chat (DM) state
+let dmMessages = {}; // { username: [{ from, to, type, content, time }] }
+let activeDMChat = null; // username of friend currently being chatted with
+let dmMediaRecorder = null;
+let dmRecordingChunks = [];
+let dmIsRecording = false;
+let dmMqttConnected = false;
+let dmMqttClient = null;
+let dmTopicBase = 'diya_dm_v2'; // MQTT topic base for DM
+
+// Invite state
+let selectedInviteFriends = new Set();
+
 // ============== UTILITIES ==============
 function toPersianDigits(s) {
   return String(s).replace(/[0-9]/g, d => '۰۱۲۳۴۵۶۷۸۹'[d]);
@@ -2128,58 +2584,7 @@ function setButtonLoading(btn, loading, originalText) {
 }
 
 // ============== APP VERSION ==============
-const APP_VERSION = '1.1.1';
-
-// ============== LOGO ==============
-// DiyaChat logo - a modern, professional design featuring:
-// - A stylized "D" shape formed by a speech bubble (representing chat)
-// - Sound wave arcs inside (representing voice/audio)
-// - Gradient from white to soft white for depth
-function getLogoSVG() {
-  return `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" fill="none">
-    <defs>
-      <linearGradient id="lg1" x1="0%" y1="0%" x2="100%" y2="100%">
-        <stop offset="0%" stop-color="#ffffff"/>
-        <stop offset="100%" stop-color="#e0e7ff"/>
-      </linearGradient>
-      <linearGradient id="lg2" x1="0%" y1="0%" x2="100%" y2="100%">
-        <stop offset="0%" stop-color="#ffffff" stop-opacity="0.9"/>
-        <stop offset="100%" stop-color="#c7d2fe" stop-opacity="0.7"/>
-      </linearGradient>
-    </defs>
-    <!-- Outer "D" shape - a rounded speech bubble forming the letter D -->
-    <path d="M 30 22
-             Q 30 18 34 18
-             L 62 18
-             Q 78 18 78 34
-             L 78 50
-             Q 78 66 62 66
-             L 44 66
-             L 32 78
-             Q 30 80 30 77
-             Z"
-          fill="url(#lg1)"/>
-    <!-- Inner cutout to create the "D" letter shape -->
-    <path d="M 42 30
-             L 58 30
-             Q 66 30 66 38
-             L 66 46
-             Q 66 54 58 54
-             L 42 54
-             Z"
-          fill="url(#lg2)" opacity="0.3"/>
-    <!-- Sound wave arcs inside the D (representing voice) -->
-    <path d="M 48 36 Q 50 42 48 48" stroke="#6366f1" stroke-width="2.5" stroke-linecap="round"/>
-    <path d="M 54 34 Q 57 42 54 50" stroke="#a855f7" stroke-width="2.5" stroke-linecap="round"/>
-    <path d="M 60 38 Q 61 42 60 46" stroke="#ec4899" stroke-width="2.5" stroke-linecap="round"/>
-  </svg>`;
-}
-
-function renderLogos() {
-  document.querySelectorAll('.logo-mark').forEach(el => {
-    el.innerHTML = getLogoSVG();
-  });
-}
+const APP_VERSION = '1.2.0';
 
 // ============== AUTH ==============
 function switchAuthTab(tab) {
@@ -2251,9 +2656,17 @@ function login() {
 }
 
 function logout() {
+  // Disconnect DM MQTT
+  if(dmMqttClient) {
+    try { dmMqttClient.end(true); } catch(e){}
+    dmMqttClient = null;
+    dmMqttConnected = false;
+  }
   localStorage.removeItem(STORAGE_KEYS.CURRENT);
   currentUser = null;
   friends = [];
+  dmMessages = {};
+  activeDMChat = null;
   location.reload();
 }
 
@@ -2263,8 +2676,6 @@ function confirmLogout() {
 
 // ============== APP INIT ==============
 function initApp() {
-  // Render logos on all logo-mark elements
-  renderLogos();
   // Update version display
   const versionEl = document.getElementById('app-version');
   if(versionEl) versionEl.textContent = 'نسخه ' + APP_VERSION;
@@ -2276,9 +2687,12 @@ function initApp() {
     document.getElementById('sidebar-id').textContent = '@' + currentUser.username;
     document.getElementById('home-name').textContent = currentUser.name;
     updateAvatarUI();
-    renderFriends();
+    loadDMMessages();
+    renderDMFriends();
     renderHistory();
     updateStats();
+    // Connect DM MQTT for private messaging
+    connectDMMQTT();
   } else {
     document.getElementById('auth-screen').classList.remove('hidden');
     document.getElementById('main-screen').classList.add('hidden');
@@ -2380,58 +2794,566 @@ function uploadAvatar(e) {
 }
 
 // ============== FRIENDS ==============
-function addFriend() {
-  const fUser = document.getElementById('friend-username').value.trim().toLowerCase();
-  if(!fUser) return;
-  if(!validateUsername(fUser)) return toast('نام کاربری نامعتبر است', 'error');
+// ============== FRIENDS MANAGEMENT ==============
+function openAddFriendModal() {
+  document.getElementById('add-friend-username').value = '';
+  document.getElementById('add-friend-modal').classList.add('active');
+  setTimeout(() => document.getElementById('add-friend-username').focus(), 300);
+}
+function closeAddFriendModal() {
+  document.getElementById('add-friend-modal').classList.remove('active');
+}
+function confirmAddFriend() {
+  const fUser = document.getElementById('add-friend-username').value.trim().toLowerCase();
+  if(!fUser) return toast('نام کاربری را وارد کنید', 'error');
+  if(!validateUsername(fUser)) return toast('نام کاربری نامعتبر است (۳-۲۰ کاراکتر، انگلیسی/عدل/_)', 'error');
   if(fUser === currentUser.username) return toast('نمی‌توانید خودتان را اضافه کنید', 'error');
-  if(friends.includes(fUser)) return toast('این کاربر قبلاً در لیست شماست', 'error');
+  if(friends.some(f => f.username === fUser)) return toast('این کاربر قبلاً در لیست شماست', 'error');
 
   friends.push({username: fUser, addedAt: new Date().toISOString()});
   localStorage.setItem(STORAGE_KEYS.FRIENDS(currentUser.username), JSON.stringify(friends));
-  document.getElementById('friend-username').value = '';
-  renderFriends();
+  closeAddFriendModal();
+  renderDMFriends();
   updateStats();
   toast('دوست اضافه شد', 'success');
 }
 
 function removeFriend(username) {
-  if(!confirm('حذف این دوست از لیست؟')) return;
+  if(!confirm('حذف این دوست از لیست؟ تاریخچه چت هم پاک می‌شود.')) return;
   friends = friends.filter(f => f.username !== username);
   localStorage.setItem(STORAGE_KEYS.FRIENDS(currentUser.username), JSON.stringify(friends));
-  renderFriends();
+  // Delete DM history
+  if(dmMessages[username]) {
+    delete dmMessages[username];
+    saveDMMessages();
+  }
+  if(activeDMChat === username) {
+    activeDMChat = null;
+    showDMEmpty();
+  }
+  renderDMFriends();
   updateStats();
   toast('دوست حذف شد', 'success');
 }
 
+// Legacy renderFriends - now just calls renderDMFriends
 function renderFriends() {
-  const list = document.getElementById('friends-list');
-  const countEl = document.getElementById('friends-count');
-  countEl.textContent = `${toPersianDigits(friends.length)} دوست`;
+  renderDMFriends();
+}
+
+// ============== PRIVATE CHAT (DM) ==============
+function loadDMMessages() {
+  if(!currentUser) return;
+  dmMessages = JSON.parse(localStorage.getItem(STORAGE_KEYS.DM_MESSAGES(currentUser.username))) || {};
+}
+
+function saveDMMessages() {
+  if(!currentUser) return;
+  localStorage.setItem(STORAGE_KEYS.DM_MESSAGES(currentUser.username), JSON.stringify(dmMessages));
+}
+
+function renderDMFriends(filter = '') {
+  const list = document.getElementById('dm-friends-list');
+  const countEl = document.getElementById('dm-friends-count');
+  countEl.textContent = toPersianDigits(friends.length);
+  document.getElementById('friends-count').textContent = `${toPersianDigits(friends.length)} دوست`;
 
   if(friends.length === 0) {
     list.innerHTML = `
-      <div class="empty-state">
-        <svg class="icon" viewBox="0 0 24 24" style="stroke:currentColor;stroke-width:1.5;fill:none;stroke-linecap:round;stroke-linejoin:round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
-        <h3>لیست دوستان خالی است</h3>
-        <p>نام کاربری دوستان خود را اضافه کنید تا در اینجا نمایش داده شوند.</p>
+      <div style="text-align:center;padding:30px 10px;color:var(--text-muted)">
+        <svg width="40" height="40" viewBox="0 0 24 24" style="stroke:currentColor;stroke-width:1.5;fill:none;stroke-linecap:round;stroke-linejoin:round;opacity:0.4;margin:0 auto 10px"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="8.5" cy="7" r="4"></circle><line x1="20" y1="8" x2="20" y2="14"></line><line x1="23" y1="11" x2="17" y2="11"></line></svg>
+        <div style="font-size:13px;font-weight:600;color:var(--text)">هنوز دوستی ندارید</div>
+        <div style="font-size:11px;margin-top:4px">با دکمه «افزودن دوست» شروع کنید</div>
       </div>`;
     return;
   }
+
+  const filtered = friends.filter(f => !filter || f.username.includes(filter.toLowerCase()));
+  list.innerHTML = filtered.map(f => {
+    const lastMsg = dmMessages[f.username] && dmMessages[f.username].length > 0
+      ? dmMessages[f.username][dmMessages[f.username].length - 1]
+      : null;
+    const lastMsgText = lastMsg
+      ? (lastMsg.type === 'text' ? lastMsg.content
+         : lastMsg.type === 'image' ? '🖼️ عکس'
+         : lastMsg.type === 'voice' ? '🎤 ویس'
+         : lastMsg.type === 'room-code' ? '🎮 کد اتاق'
+         : '')
+      : 'شروع چت';
+    const isActive = activeDMChat === f.username;
+    return `
+      <div class="dm-friend-item ${isActive ? 'active' : ''}" onclick="selectDMFriend('${f.username}')">
+        <div class="user-avatar" style="background:${getColor(f.username)}">${f.username.substring(0,2).toUpperCase()}</div>
+        <div class="dm-friend-info">
+          <div class="dm-friend-name">@${f.username}</div>
+          <div class="dm-friend-last">${escapeHtml(lastMsgText.substring(0, 30))}</div>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function filterDMFriends(value) {
+  renderDMFriends(value);
+}
+
+function selectDMFriend(username) {
+  activeDMChat = username;
+  renderDMFriends();
+  showDMChat();
+  renderDMMessages();
+}
+
+function showDMEmpty() {
+  document.getElementById('dm-empty-state').classList.remove('hidden');
+  document.getElementById('dm-chat-content').classList.add('hidden');
+}
+
+function showDMChat() {
+  document.getElementById('dm-empty-state').classList.add('hidden');
+  document.getElementById('dm-chat-content').classList.remove('hidden');
+  // Render header
+  const friend = friends.find(f => f.username === activeDMChat);
+  if(!friend) return;
+  const header = document.getElementById('dm-chat-header');
+  header.innerHTML = `
+    <div class="user-avatar" style="background:${getColor(friend.username)}">${friend.username.substring(0,2).toUpperCase()}</div>
+    <div class="dm-chat-header-info">
+      <div class="dm-chat-header-name">@${friend.username}</div>
+      <div class="dm-chat-header-status">
+        <span class="dot"></span>
+        <span>آنلاین</span>
+      </div>
+    </div>
+    <div class="dm-chat-header-actions">
+      <button onclick="leaveDMChat()" title="بستن چت">
+        <svg class="icon-sm" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+      </button>
+    </div>
+  `;
+}
+
+function leaveDMChat() {
+  activeDMChat = null;
+  showDMEmpty();
+  renderDMFriends();
+}
+
+function renderDMMessages() {
+  const container = document.getElementById('dm-messages');
+  if(!activeDMChat) return;
+  const msgs = dmMessages[activeDMChat] || [];
+  if(msgs.length === 0) {
+    container.innerHTML = `
+      <div style="text-align:center;padding:40px 20px;color:var(--text-muted);margin:auto">
+        <div style="font-size:13px">هنوز پیامی ندارید</div>
+        <div style="font-size:11px;margin-top:4px">اولین پیام را ارسال کنید!</div>
+      </div>`;
+    return;
+  }
+  container.innerHTML = msgs.map(m => {
+    const isSelf = m.from === currentUser.username;
+    const time = new Date(m.time).toLocaleTimeString('fa-IR', {hour: '2-digit', minute: '2-digit'});
+    if(m.type === 'text') {
+      return `<div class="dm-msg ${isSelf ? 'self' : ''}">
+        <div class="dm-msg-bubble">${escapeHtml(m.content)}</div>
+        <div class="dm-msg-time">${time}</div>
+      </div>`;
+    } else if(m.type === 'image') {
+      return `<div class="dm-msg ${isSelf ? 'self' : ''}">
+        <img class="dm-msg-image" src="${m.content}" alt="عکس" style="max-width:200px">
+        <div class="dm-msg-time">${time}</div>
+      </div>`;
+    } else if(m.type === 'voice') {
+      return `<div class="dm-msg ${isSelf ? 'self' : ''}">
+        <div class="dm-msg-voice" onclick="playVoice('${m.time}')">
+          <svg class="icon-sm" viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+          <span>ویس ${m.duration || ''}</span>
+        </div>
+        <div class="dm-msg-time">${time}</div>
+      </div>`;
+    } else if(m.type === 'room-code') {
+      return `<div class="dm-msg ${isSelf ? 'self' : ''}">
+        <div class="dm-msg-room-code">
+          <div class="code-label">🎮 کد اتاق</div>
+          <div class="code-value">${m.content}</div>
+          ${!isSelf ? `<button onclick="joinRoomFromDM('${m.content}')">ورود به اتاق</button>` : ''}
+        </div>
+        <div class="dm-msg-time">${time}</div>
+      </div>`;
+    }
+    return '';
+  }).join('');
+  container.scrollTop = container.scrollHeight;
+}
+
+function sendDMMessage() {
+  const input = document.getElementById('dm-input-text');
+  const text = input.value.trim();
+  if(!text || !activeDMChat) return;
+  const msg = {
+    from: currentUser.username,
+    to: activeDMChat,
+    type: 'text',
+    content: text,
+    time: new Date().toISOString()
+  };
+  addDMMessage(activeDMChat, msg);
+  sendDMViaMQTT(msg);
+  input.value = '';
+  renderDMMessages();
+  renderDMFriends();
+}
+
+function addDMMessage(friendUsername, msg) {
+  if(!dmMessages[friendUsername]) dmMessages[friendUsername] = [];
+  dmMessages[friendUsername].push(msg);
+  // Keep only last 100 messages per friend
+  if(dmMessages[friendUsername].length > 100) {
+    dmMessages[friendUsername] = dmMessages[friendUsername].slice(-100);
+  }
+  saveDMMessages();
+}
+
+function sendDMImage() {
+  if(!activeDMChat) return toast('یک دوست را انتخاب کنید', 'warning');
+  document.getElementById('dm-image-input').click();
+}
+
+function handleDMImageSelect(e) {
+  const file = e.target.files[0];
+  if(!file) return;
+  if(file.size > 500 * 1024) return toast('حجم عکس باید کمتر از ۵۰۰ کیلوبایت باشد', 'error');
+
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    // Resize image
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      const max = 800;
+      let {width, height} = img;
+      if(width > height) { if(width > max) { height = height * max / width; width = max; } }
+      else { if(height > max) { width = width * max / height; height = max; } }
+      canvas.width = width;
+      canvas.height = height;
+      canvas.getContext('2d').drawImage(img, 0, 0, width, height);
+      const dataUrl = canvas.toDataURL('image/jpeg', 0.7);
+
+      const msg = {
+        from: currentUser.username,
+        to: activeDMChat,
+        type: 'image',
+        content: dataUrl,
+        time: new Date().toISOString()
+      };
+      addDMMessage(activeDMChat, msg);
+      sendDMViaMQTT(msg);
+      renderDMMessages();
+      renderDMFriends();
+    };
+    img.src = ev.target.result;
+  };
+  reader.readAsDataURL(file);
+  e.target.value = '';
+}
+
+async function toggleDMVoiceRecord() {
+  if(dmIsRecording) {
+    stopDMVoiceRecord();
+  } else {
+    await startDMVoiceRecord();
+  }
+}
+
+async function startDMVoiceRecord() {
+  if(!activeDMChat) return toast('یک دوست را انتخاب کنید', 'warning');
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    dmRecordingChunks = [];
+    dmMediaRecorder = new MediaRecorder(stream);
+    dmMediaRecorder.ondataavailable = (e) => {
+      if(e.data.size > 0) dmRecordingChunks.push(e.data);
+    };
+    dmMediaRecorder.onstop = () => {
+      const blob = new Blob(dmRecordingChunks, { type: 'audio/webm' });
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        const base64 = reader.result;
+        const duration = Math.round((Date.now() - dmRecordStartTime) / 1000);
+        const msg = {
+          from: currentUser.username,
+          to: activeDMChat,
+          type: 'voice',
+          content: base64,
+          duration: toPersianDigits(duration) + 'ث',
+          time: new Date().toISOString()
+        };
+        addDMMessage(activeDMChat, msg);
+        sendDMViaMQTT(msg);
+        renderDMMessages();
+        renderDMFriends();
+      };
+      reader.readAsDataURL(blob);
+      stream.getTracks().forEach(t => t.stop());
+    };
+    dmRecordStartTime = Date.now();
+    dmMediaRecorder.start();
+    dmIsRecording = true;
+    document.getElementById('dm-voice-btn').classList.add('recording');
+    toast('در حال ضبط...', 'warning');
+  } catch(e) {
+    toast('دسترسی به میکروفون رد شد', 'error');
+  }
+}
+
+let dmRecordStartTime = 0;
+
+function stopDMVoiceRecord() {
+  if(dmMediaRecorder && dmIsRecording) {
+    dmMediaRecorder.stop();
+    dmIsRecording = false;
+    document.getElementById('dm-voice-btn').classList.remove('recording');
+  }
+}
+
+function playVoice(time) {
+  // Find the voice message
+  const msgs = dmMessages[activeDMChat] || [];
+  const msg = msgs.find(m => m.time === time && m.type === 'voice');
+  if(!msg) return;
+  const audio = new Audio(msg.content);
+  audio.play();
+}
+
+function sendDMRoomCode() {
+  if(!activeDMChat) return toast('یک دوست را انتخاب کنید', 'warning');
+  if(!roomCode) return toast('شما در اتاقی نیستید. اول یک اتاق بسازید.', 'warning');
+  const msg = {
+    from: currentUser.username,
+    to: activeDMChat,
+    type: 'room-code',
+    content: roomCode,
+    time: new Date().toISOString()
+  };
+  addDMMessage(activeDMChat, msg);
+  sendDMViaMQTT(msg);
+  renderDMMessages();
+  renderDMFriends();
+  toast('کد اتاق ارسال شد', 'success');
+}
+
+function joinRoomFromDM(code) {
+  if(roomCode) {
+    if(!confirm('خروج از اتاق فعلی و ورود به اتاق جدید؟')) return;
+    leaveRoom();
+    setTimeout(() => {
+      roomCode = code;
+      enterRoom();
+    }, 1000);
+  } else {
+    roomCode = code;
+    enterRoom();
+  }
+}
+
+// ============== DM MQTT MESSAGING ==============
+// Uses a separate MQTT connection for private messages
+// Topic format: diya_dm_v2/{username} - each user subscribes to their own topic
+function connectDMMQTT() {
+  if(!currentUser || dmMqttClient) return;
+  console.log('[DiyaChat DM] در حال اتصال به MQTT برای پیوی...');
+  const dmTopic = dmTopicBase + '/' + currentUser.username.toLowerCase();
+
+  const options = {
+    keepalive: 30,
+    reconnectPeriod: 2000,
+    connectTimeout: 10000,
+    clean: true,
+    clientId: 'diya_dm_' + Math.random().toString(36).slice(2, 12)
+  };
+
+  try {
+    dmMqttClient = mqtt.connect(MQTT_BROKER, options);
+  } catch(e) {
+    console.error('[DiyaChat DM] خطا در اتصال:', e);
+    return;
+  }
+
+  dmMqttClient.on('connect', () => {
+    dmMqttConnected = true;
+    console.log('[DiyaChat DM] ✅ متصل، گوش دادن به:', dmTopic);
+    dmMqttClient.subscribe(dmTopic, { qos: 0 });
+  });
+
+  dmMqttClient.on('message', (t, payload) => {
+    const payloadStr = payload.toString();
+    if(!payloadStr) return;
+    let msg;
+    try { msg = JSON.parse(payloadStr); } catch(e) { return; }
+    // Don't process our own messages
+    if(msg.from === currentUser.username) return;
+
+    console.log('[DiyaChat DM] پیام دریافت شد از', msg.from, '- نوع:', msg.type);
+
+    // Add to messages
+    addDMMessage(msg.from, msg);
+
+    // Handle different message types
+    if(msg.type === 'room-invite') {
+      // Show room invite notification
+      showRoomInviteNotification(msg.from, msg.content, msg.fromName);
+    } else {
+      // If currently chatting with this user, refresh
+      if(activeDMChat === msg.from) {
+        renderDMMessages();
+      }
+      renderDMFriends();
+      toast('پیام جدید از @' + msg.from, 'success');
+    }
+  });
+
+  dmMqttClient.on('error', (err) => {
+    console.error('[DiyaChat DM] خطا:', err);
+  });
+}
+
+function sendDMViaMQTT(msg) {
+  if(!dmMqttClient || !dmMqttConnected) {
+    console.warn('[DiyaChat DM] متصل نیست، پیام ذخیره شد ولی ارسال نشد');
+    return;
+  }
+  // Ensure username is lowercase for topic consistency
+  const targetTopic = dmTopicBase + '/' + msg.to.toLowerCase();
+  try {
+    dmMqttClient.publish(targetTopic, JSON.stringify(msg), { qos: 0 });
+    console.log('[DiyaChat DM] پیام ارسال شد به', msg.to);
+  } catch(e) {
+    console.error('[DiyaChat DM] خطا در ارسال:', e);
+  }
+}
+
+// ============== ROOM INVITE ==============
+function showRoomInviteNotification(fromUser, code, fromName) {
+  const inviteEl = document.createElement('div');
+  inviteEl.className = 'room-invite-toast';
+  inviteEl.innerHTML = `
+    <div class="invite-icon">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 7l-7 5 7 5V7z"></path><rect x="1" y="5" width="15" height="14" rx="2" ry="2"></rect></svg>
+    </div>
+    <div class="invite-content">
+      <div class="invite-title">دعوت به اتاق</div>
+      <div class="invite-desc">${escapeHtml(fromName || fromUser)} شما را به اتاق دعوت کرد</div>
+    </div>
+    <div class="invite-actions">
+      <button class="btn-reject" onclick="this.closest('.room-invite-toast').remove()">رد</button>
+      <button class="btn-accept" onclick="acceptRoomInvite('${code}', this)">قبول</button>
+    </div>
+  `;
+  document.body.appendChild(inviteEl);
+  // Auto-remove after 30 seconds
+  setTimeout(() => {
+    if(inviteEl.parentElement) {
+      inviteEl.classList.add('fade-out');
+      setTimeout(() => inviteEl.remove(), 300);
+    }
+  }, 30000);
+}
+
+function acceptRoomInvite(code, btn) {
+  const inviteEl = btn.closest('.room-invite-toast');
+  if(inviteEl) {
+    inviteEl.classList.add('fade-out');
+    setTimeout(() => inviteEl.remove(), 300);
+  }
+  // Join the room
+  if(roomCode) {
+    leaveRoom();
+    setTimeout(() => {
+      roomCode = code;
+      enterRoom();
+    }, 1000);
+  } else {
+    roomCode = code;
+    enterRoom();
+  }
+}
+
+// ============== INVITE TO ROOM MODAL ==============
+function openInviteModal() {
+  if(!roomCode) return toast('ابتدا یک اتاق بسازید', 'warning');
+  if(friends.length === 0) return toast('ابتدا دوستی اضافه کنید', 'warning');
+
+  document.getElementById('invite-room-code').textContent = roomCode;
+  selectedInviteFriends.clear();
+
+  const list = document.getElementById('invite-friends-list');
   list.innerHTML = friends.map(f => `
-    <div class="friend-card">
+    <div class="invite-friend-item" onclick="toggleInviteFriend('${f.username}', this)">
       <div class="user-avatar" style="background:${getColor(f.username)}">${f.username.substring(0,2).toUpperCase()}</div>
       <div class="friend-info">
         <div class="friend-name">@${f.username}</div>
-        <div class="friend-username">اضافه شده: ${formatDate(f.addedAt)}</div>
+        <div class="friend-username">@${f.username}</div>
       </div>
-      <div class="friend-actions">
-        <button class="btn-ghost" style="color:var(--danger);padding:8px" onclick="removeFriend('${f.username}')" title="حذف">
-          <svg class="icon-sm" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
-        </button>
+      <div class="invite-check">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
       </div>
     </div>
   `).join('');
+
+  updateInviteSendBtn();
+  document.getElementById('invite-modal').classList.add('active');
+}
+
+function closeInviteModal() {
+  document.getElementById('invite-modal').classList.remove('active');
+  selectedInviteFriends.clear();
+}
+
+function toggleInviteFriend(username, el) {
+  if(selectedInviteFriends.has(username)) {
+    selectedInviteFriends.delete(username);
+    el.classList.remove('selected');
+  } else {
+    selectedInviteFriends.add(username);
+    el.classList.add('selected');
+  }
+  updateInviteSendBtn();
+}
+
+function updateInviteSendBtn() {
+  const btn = document.getElementById('invite-send-btn');
+  const count = selectedInviteFriends.size;
+  btn.disabled = count === 0;
+  btn.textContent = count === 0 ? 'ارسال دعوت' : `ارسال دعوت به ${toPersianDigits(count)} نفر`;
+}
+
+function sendInvites() {
+  if(selectedInviteFriends.size === 0) return;
+  let sent = 0;
+  selectedInviteFriends.forEach(username => {
+    const msg = {
+      from: currentUser.username,
+      to: username,
+      type: 'room-invite',
+      content: roomCode,
+      fromName: currentUser.name,
+      time: new Date().toISOString()
+    };
+    sendDMViaMQTT(msg);
+    // Also add to our own DM history as a sent invite
+    addDMMessage(username, {
+      from: currentUser.username,
+      to: username,
+      type: 'room-code',
+      content: roomCode,
+      time: new Date().toISOString()
+    });
+    sent++;
+  });
+  closeInviteModal();
+  toast(`دعوت‌نامه به ${toPersianDigits(sent)} نفر ارسال شد`, 'success');
+  renderDMFriends();
 }
 
 // ============== HISTORY ==============
