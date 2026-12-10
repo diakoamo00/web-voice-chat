@@ -1888,7 +1888,7 @@ input, textarea, select { font-family: inherit; outline: none; }
 <div id="toast-container" class="toast-container"></div>
 
 <!-- App version indicator (bottom-left, small and faded) -->
-<div id="app-version" class="app-version">نسخه 1.1.1</div>
+<div id="app-version" class="app-version">نسخه 1.3.0</div>
 
 <!-- ============== AUTH SCREEN ============== -->
 <div id="auth-screen">
@@ -2584,7 +2584,7 @@ function setButtonLoading(btn, loading, originalText) {
 }
 
 // ============== APP VERSION ==============
-const APP_VERSION = '1.2.0';
+const APP_VERSION = '1.3.0';
 
 // ============== AUTH ==============
 function switchAuthTab(tab) {
@@ -2613,14 +2613,14 @@ function register() {
   if(!name || name.length < 2) return toast('نام نمایشی باید حداقل ۲ کاراکتر باشد', 'error');
   if(!validateUsername(username)) return toast('نام کاربری باید ۳ تا ۲۰ کاراکتر، فقط حروف انگلیسی، عدد و _', 'error');
   if(pass.length < 6) return toast('رمز عبور باید حداقل ۶ کاراکتر باشد', 'error');
-  if(usersDB[username]) return toast('این نام کاربری قبلاً گرفته شده', 'error');
+  if(usersDB[username]) return toast('این نام کاربری قبلاً در این دستگاه ثبت شده', 'error');
 
   setButtonLoading(btn, true);
   setTimeout(() => {
     usersDB[username] = {
       name,
       username,
-      pass, // در نسخه واقعی باید hash شود
+      pass,
       avatar: '',
       joinedAt: new Date().toISOString()
     };
@@ -2810,12 +2810,39 @@ function confirmAddFriend() {
   if(fUser === currentUser.username) return toast('نمی‌توانید خودتان را اضافه کنید', 'error');
   if(friends.some(f => f.username === fUser)) return toast('این کاربر قبلاً در لیست شماست', 'error');
 
-  friends.push({username: fUser, addedAt: new Date().toISOString()});
-  localStorage.setItem(STORAGE_KEYS.FRIENDS(currentUser.username), JSON.stringify(friends));
-  closeAddFriendModal();
-  renderDMFriends();
-  updateStats();
-  toast('دوست اضافه شد', 'success');
+  // Show searching state
+  const btn = document.querySelector('#add-friend-modal .btn-main');
+  if(btn) {
+    btn.disabled = true;
+    btn.innerHTML = '<div class="spinner"></div><span>در حال جستجو...</span>';
+  }
+
+  // Search for the user via MQTT registry
+  searchUser(fUser, (result) => {
+    if(btn) {
+      btn.disabled = false;
+      btn.innerHTML = '<span>افزودن</span>';
+    }
+
+    if(!result.found) {
+      toast(result.error || 'کاربر پیدا نشد', 'error');
+      return;
+    }
+
+    // User found! Add as friend with their profile info
+    const profile = result.profile;
+    friends.push({
+      username: fUser,
+      name: profile.name,
+      avatar: profile.avatar || '',
+      addedAt: new Date().toISOString()
+    });
+    localStorage.setItem(STORAGE_KEYS.FRIENDS(currentUser.username), JSON.stringify(friends));
+    closeAddFriendModal();
+    renderDMFriends();
+    updateStats();
+    toast(profile.name + ' به دوستان اضافه شد', 'success');
+  });
 }
 
 function removeFriend(username) {
@@ -3163,7 +3190,10 @@ function joinRoomFromDM(code) {
 function connectDMMQTT() {
   if(!currentUser || dmMqttClient) return;
   console.log('[DiyaChat DM] در حال اتصال به MQTT برای پیوی...');
-  const dmTopic = dmTopicBase + '/' + currentUser.username.toLowerCase();
+  const myUsername = currentUser.username.toLowerCase();
+  const dmTopic = dmTopicBase + '/' + myUsername;
+  const invitesTopic = 'diya_invites/' + myUsername + '/+';
+  const registryTopic = 'diya_registry/' + myUsername;
 
   const options = {
     keepalive: 30,
@@ -3183,7 +3213,34 @@ function connectDMMQTT() {
   dmMqttClient.on('connect', () => {
     dmMqttConnected = true;
     console.log('[DiyaChat DM] ✅ متصل، گوش دادن به:', dmTopic);
+
+    // Subscribe to DM messages
     dmMqttClient.subscribe(dmTopic, { qos: 0 });
+    // Subscribe to pending invites (wildcard - gets all invite subtopics)
+    dmMqttClient.subscribe(invitesTopic, { qos: 0 });
+    // Subscribe to ping topic (for user search - other users ping us to check if we exist)
+    const pingTopic = 'diya_ping/' + myUsername;
+    dmMqttClient.subscribe(pingTopic, { qos: 0 });
+
+    // Publish our profile to the registry (retain=true so it persists)
+    // This allows other users to find us via search
+    const profile = {
+      username: currentUser.username,
+      name: currentUser.name,
+      avatar: currentUser.avatar || '',
+      joinedAt: currentUser.joinedAt || new Date().toISOString(),
+      lastSeen: new Date().toISOString()
+    };
+    dmMqttClient.publish(registryTopic, JSON.stringify(profile), { retain: true, qos: 0 });
+    console.log('[DiyaChat DM] ✅ پروفایل در رجیستری منتشر شد:', registryTopic);
+
+    // Also update registry every 5 minutes to keep lastSeen fresh
+    setInterval(() => {
+      if(dmMqttConnected && dmMqttClient) {
+        profile.lastSeen = new Date().toISOString();
+        dmMqttClient.publish(registryTopic, JSON.stringify(profile), { retain: true, qos: 0 });
+      }
+    }, 300000);
   });
 
   dmMqttClient.on('message', (t, payload) => {
@@ -3194,17 +3251,39 @@ function connectDMMQTT() {
     // Don't process our own messages
     if(msg.from === currentUser.username) return;
 
-    console.log('[DiyaChat DM] پیام دریافت شد از', msg.from, '- نوع:', msg.type);
+    // Handle ping (user search) - respond with pong containing our profile
+    if(t.startsWith('diya_ping/')) {
+      console.log('[DiyaChat DM] 📡 ping دریافت شد از', msg.from);
+      const pongTopic = 'diya_pong/' + msg.from.toLowerCase();
+      const pongMsg = {
+        username: currentUser.username,
+        name: currentUser.name,
+        avatar: currentUser.avatar || '',
+        joinedAt: currentUser.joinedAt || new Date().toISOString()
+      };
+      dmMqttClient.publish(pongTopic, JSON.stringify(pongMsg), { qos: 0 });
+      console.log('[DiyaChat DM] ✅ pong ارسال شد به', msg.from);
+      return;
+    }
 
-    // Add to messages
+    // Handle invite topic messages
+    if(t.startsWith('diya_invites/')) {
+      console.log('[DiyaChat DM] 📨 دعوت دریافت شد از', msg.from);
+      if(msg.type === 'room-invite') {
+        showRoomInviteNotification(msg.from, msg.content, msg.fromName);
+        // Clear the retained invite after showing
+        dmMqttClient.publish(t, '', { retain: true, qos: 0 });
+      }
+      return;
+    }
+
+    // Handle DM messages
+    console.log('[DiyaChat DM] پیام دریافت شد از', msg.from, '- نوع:', msg.type);
     addDMMessage(msg.from, msg);
 
-    // Handle different message types
     if(msg.type === 'room-invite') {
-      // Show room invite notification
       showRoomInviteNotification(msg.from, msg.content, msg.fromName);
     } else {
-      // If currently chatting with this user, refresh
       if(activeDMChat === msg.from) {
         renderDMMessages();
       }
@@ -3216,6 +3295,96 @@ function connectDMMQTT() {
   dmMqttClient.on('error', (err) => {
     console.error('[DiyaChat DM] خطا:', err);
   });
+}
+
+// ============== USER SEARCH (via MQTT ping-pong + registry) ==============
+// Two methods combined:
+// 1. Ping-pong: send a ping, if user is online they respond with pong (instant)
+// 2. Registry: subscribe to retained profile (for recently online users)
+function searchUser(username, callback) {
+  username = username.trim().toLowerCase();
+  if(!validateUsername(username)) {
+    callback({ found: false, error: 'نام کاربری نامعتبر است' });
+    return;
+  }
+
+  if(!dmMqttClient || !dmMqttConnected) {
+    callback({ found: false, error: 'اتصال برقرار نیست. دوباره تلاش کنید.' });
+    return;
+  }
+
+  const registryTopic = 'diya_registry/' + username;
+  const pingTopic = 'diya_ping/' + username;
+  const pongTopic = 'diya_pong/' + currentUser.username.toLowerCase();
+  let found = false;
+  let searchTimeout = null;
+
+  console.log('[DiyaChat Search] جستجو برای:', username);
+
+  // Message handler for both registry and pong responses
+  const messageHandler = (t, payload) => {
+    if(found) return;
+    const payloadStr = payload.toString();
+    if(!payloadStr) return;
+
+    // Check for pong response (user is online)
+    if(t === pongTopic) {
+      try {
+        const profile = JSON.parse(payloadStr);
+        if(profile.username && profile.username.toLowerCase() === username) {
+          found = true;
+          clearTimeout(searchTimeout);
+          dmMqttClient.removeListener('message', messageHandler);
+          dmMqttClient.unsubscribe(registryTopic);
+          dmMqttClient.unsubscribe(pongTopic);
+          console.log('[DiyaChat Search] ✅ کاربر آنلاین پیدا شد:', profile.name);
+          callback({ found: true, profile: profile });
+        }
+      } catch(e) {}
+    }
+
+    // Check for registry retained message (user was recently online)
+    if(t === registryTopic) {
+      try {
+        const profile = JSON.parse(payloadStr);
+        if(profile.username) {
+          found = true;
+          clearTimeout(searchTimeout);
+          dmMqttClient.removeListener('message', messageHandler);
+          dmMqttClient.unsubscribe(registryTopic);
+          dmMqttClient.unsubscribe(pongTopic);
+          console.log('[DiyaChat Search] ✅ کاربر در رجیستری پیدا شد:', profile.name);
+          callback({ found: true, profile: profile });
+        }
+      } catch(e) {}
+    }
+  };
+
+  dmMqttClient.on('message', messageHandler);
+
+  // Subscribe to both registry (retained) and pong (live response)
+  dmMqttClient.subscribe(registryTopic, { qos: 0 });
+  dmMqttClient.subscribe(pongTopic, { qos: 0 });
+
+  // Send a ping to the target user
+  const pingMsg = {
+    from: currentUser.username,
+    fromName: currentUser.name,
+    searchTime: new Date().toISOString()
+  };
+  dmMqttClient.publish(pingTopic, JSON.stringify(pingMsg), { qos: 0 });
+  console.log('[DiyaChat Search] ping ارسال شد به:', username);
+
+  // Wait 4 seconds for any response
+  searchTimeout = setTimeout(() => {
+    if(!found) {
+      dmMqttClient.removeListener('message', messageHandler);
+      dmMqttClient.unsubscribe(registryTopic);
+      dmMqttClient.unsubscribe(pongTopic);
+      console.log('[DiyaChat Search] کاربر پیدا نشود:', username);
+      callback({ found: false, error: 'کاربری با این نام کاربری پیدا نشد. ممکن است این کاربر هنوز در دیاچت ثبت‌نام نکرده یا آنلاین نباشد.' });
+    }
+  }, 4000);
 }
 
 function sendDMViaMQTT(msg) {
@@ -3330,8 +3499,11 @@ function updateInviteSendBtn() {
 
 function sendInvites() {
   if(selectedInviteFriends.size === 0) return;
+  if(!dmMqttClient || !dmMqttConnected) return toast('اتصال برقرار نیست، دوباره تلاش کنید', 'error');
+
   let sent = 0;
   selectedInviteFriends.forEach(username => {
+    const timestamp = Date.now();
     const msg = {
       from: currentUser.username,
       to: username,
@@ -3340,8 +3512,21 @@ function sendInvites() {
       fromName: currentUser.name,
       time: new Date().toISOString()
     };
+
+    // Send via DM topic (for online users - instant delivery)
     sendDMViaMQTT(msg);
-    // Also add to our own DM history as a sent invite
+
+    // ALSO publish to invites topic with retain=true (for offline users - delivery when they come online)
+    // Unique topic per invite: diya_invites/{username}/{timestamp}
+    const inviteTopic = 'diya_invites/' + username.toLowerCase() + '/' + timestamp;
+    try {
+      dmMqttClient.publish(inviteTopic, JSON.stringify(msg), { retain: true, qos: 0 });
+      console.log('[DiyaChat] 📨 دعوت ارسال شد به', username, '(retained)');
+    } catch(e) {
+      console.error('[DiyaChat] خطا در ارسال دعوت:', e);
+    }
+
+    // Add to our own DM history as a sent invite
     addDMMessage(username, {
       from: currentUser.username,
       to: username,
