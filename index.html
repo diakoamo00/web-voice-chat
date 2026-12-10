@@ -760,49 +760,58 @@ input, textarea, select { font-family: inherit; outline: none; }
 /* 7+ tiles: 4 columns */
 .grid:has(.tile:nth-child(7)) { grid-template-columns: repeat(4, 1fr); }
 
-/* ============== SCREEN SHARE LAYOUT (Minimal, elegant) ============== */
+/* ============== SCREEN SHARE LAYOUT ============== */
+/* Desktop: Screen share on LEFT (large), profiles sidebar on RIGHT (small, stacked) */
+/* Uses flexbox with a sidebar container created by JavaScript */
 .grid.has-screen-share {
-  grid-template-columns: 2fr 1fr !important;
-  grid-template-rows: 1fr !important;
+  display: flex !important;
+  flex-direction: row-reverse; /* RTL: sidebar on RIGHT, screen share on LEFT */
+  align-items: stretch;
   max-width: 1600px !important;
   margin: 0 auto !important;
   width: 100% !important;
   gap: 14px;
+  padding: 16px;
 }
-.grid.has-screen-share.has-multiple-screens {
-  grid-template-columns: 3fr 1fr 1fr !important;
-}
-/* Screen share takes the larger column */
-.grid.has-screen-share .tile.screen-share {
-  grid-column: 1;
-  grid-row: 1;
-  min-height: 200px;
+/* Screen share tile - takes most space (LEFT side in RTL) */
+.grid.has-screen-share > .tile.screen-share {
+  flex: 1 1 auto;
+  min-height: 300px;
   aspect-ratio: 16/9;
+  max-height: calc(100vh - 180px);
   height: 100%;
-  max-height: calc(100vh - 200px);
 }
-/* When multiple screen shares, latest is largest */
-.grid.has-screen-share.has-multiple-screens .tile.screen-share.latest-screen {
-  grid-column: 1;
+/* Latest screen share is the biggest when multiple */
+.grid.has-screen-share.has-multiple-screens > .tile.screen-share.latest-screen {
+  flex: 2 1 auto;
 }
-.grid.has-screen-share.has-multiple-screens .tile.screen-share:not(.latest-screen) {
-  grid-column: auto;
-  grid-row: 1;
-  min-height: 150px;
+.grid.has-screen-share.has-multiple-screens > .tile.screen-share:not(.latest-screen) {
+  flex: 1 1 300px;
+  min-height: 200px;
+  max-height: 40vh;
+}
+/* Sidebar container for profile tiles (RIGHT side in RTL) */
+.grid.has-screen-share .tiles-sidebar {
+  flex: 0 0 220px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow-y: auto;
+  max-height: calc(100vh - 180px);
+  padding-left: 4px;
+}
+.grid.has-screen-share .tiles-sidebar .tile {
+  width: 100%;
   aspect-ratio: 16/9;
-  max-height: 50vh;
+  min-height: 100px;
+  flex-shrink: 0;
 }
-/* Other (camera) tiles go in the second column */
-.grid.has-screen-share .tile:not(.screen-share) {
-  grid-column: 2;
-  grid-row: 1;
-  aspect-ratio: 16/9;
-  min-height: 120px;
-  max-height: 33vh;
+/* If no sidebar (only screen share, no other tiles), center it */
+.grid.has-screen-share:not(.has-other-tiles) {
+  justify-content: center;
 }
-/* When many other tiles, they wrap */
-.grid.has-screen-share.has-other-tiles .tile:not(.screen-share) {
-  grid-row: 1;
+.grid.has-screen-share:not(.has-other-tiles) > .tile.screen-share {
+  max-width: 90%;
 }
 
 .tile {
@@ -1367,34 +1376,45 @@ input, textarea, select { font-family: inherit; outline: none; }
   .room-meta { display: none; }
   .connection-indicator { padding: 5px 10px; font-size: 11px; }
 
-  /* Mobile screen share layout: stack vertically */
+  /* Mobile screen share: screen share on TOP (large), profiles BOTTOM (horizontal scroll) */
   .grid.has-screen-share {
-    grid-template-columns: 1fr !important;
-    grid-template-rows: 2fr 1fr !important;
+    flex-direction: column !important;
+    padding: 8px !important;
+    gap: 8px !important;
   }
-  .grid.has-screen-share .tile.screen-share {
-    grid-column: 1;
-    grid-row: 1;
-    min-height: 40vh;
-    max-height: 60vh;
+  .grid.has-screen-share > .tile.screen-share {
+    flex: 1 1 auto !important;
+    min-height: 40vh !important;
+    max-height: 65vh !important;
+    aspect-ratio: 16/9 !important;
+    width: 100% !important;
   }
-  .grid.has-screen-share .tile:not(.screen-share) {
-    grid-column: 1;
-    grid-row: 2;
-    max-height: 25vh;
+  .grid.has-screen-share.has-multiple-screens > .tile.screen-share.latest-screen {
+    flex: 2 1 auto !important;
+    min-height: 40vh !important;
   }
-  .grid.has-screen-share.has-multiple-screens {
-    grid-template-rows: 3fr 1fr 1fr !important;
+  .grid.has-screen-share.has-multiple-screens > .tile.screen-share:not(.latest-screen) {
+    flex: 1 1 120px !important;
+    min-height: 100px !important;
+    max-height: 25vh !important;
   }
-  .grid.has-screen-share.has-multiple-screens .tile.screen-share.latest-screen {
-    grid-column: 1;
-    grid-row: 1;
+  /* Sidebar becomes horizontal scroll at bottom */
+  .grid.has-screen-share .tiles-sidebar {
+    flex: 0 0 auto !important;
+    flex-direction: row !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    max-height: none !important;
+    width: 100% !important;
+    padding: 0 !important;
+    padding-bottom: 4px !important;
   }
-  .grid.has-screen-share.has-multiple-screens .tile.screen-share:not(.latest-screen) {
-    grid-row: 2;
-  }
-  .grid.has-screen-share.has-multiple-screens .tile:not(.screen-share) {
-    grid-row: 3;
+  .grid.has-screen-share .tiles-sidebar .tile {
+    flex: 0 0 110px !important;
+    width: 110px !important;
+    min-width: 110px !important;
+    aspect-ratio: 4/3 !important;
+    min-height: 80px !important;
   }
 
   .grid:not(.has-screen-share) { grid-template-columns: 1fr !important; padding: 10px; gap: 10px; }
@@ -2688,7 +2708,7 @@ function connectMQTT() {
         break;
 
       case 'screen-share-status':
-        updatePeerScreenShareStatus(msg.from, msg.on, msg.name);
+        updatePeerScreenShareStatus(msg.from, msg.on, msg.name, msg.camOn);
         break;
 
       case 'heartbeat':
@@ -2766,7 +2786,7 @@ function updatePeerCamStatus(peerId, isOn) {
   if(tile) tile.classList.toggle('cam-on', isOn);
 }
 
-function updatePeerScreenShareStatus(peerId, isOn, name) {
+function updatePeerScreenShareStatus(peerId, isOn, name, peerCamOn) {
   if(isOn) {
     // Mark this peer as screen sharing - tile will be styled when video track arrives
     console.log('[DiyaChat] 🖥️ کاربر', peerId, 'شیر اسکرین شروع کرد');
@@ -2792,7 +2812,7 @@ function updatePeerScreenShareStatus(peerId, isOn, name) {
     }
     updateGridLayout();
   } else {
-    console.log('[DiyaChat] 🖥️ کاربر', peerId, 'شیر اسکرین متوقف کرد');
+    console.log('[DiyaChat] 🖥️ کاربر', peerId, 'شیر اسکرین متوقف کرد (دوربین:', peerCamOn ? 'روشن' : 'خاموش', ')');
     delete screenShareStreams[peerId];
     if(latestScreenShareId === peerId) {
       // Find next screen share
@@ -2806,6 +2826,22 @@ function updatePeerScreenShareStatus(peerId, isOn, name) {
       // Remove badge
       const badge = tile.querySelector('.screen-share-badge');
       if(badge) badge.remove();
+
+      // CRITICAL: If peer's camera is OFF, they used removeTrack - clear frozen video
+      // If peer's camera is ON, they used replaceTrack - video now shows camera (don't touch)
+      if(!peerCamOn) {
+        console.log('[DiyaChat] دوربین خاموش - پاک کردن video فریز شده برای', peerId);
+        const video = tile.querySelector('video');
+        if(video) {
+          video.srcObject = null;
+          video.pause();
+        }
+        tile.classList.remove('cam-on');
+      } else {
+        console.log('[DiyaChat] دوربین روشن - video به دوربین تغییر می‌کند برای', peerId);
+        // Camera should be showing via replaceTrack - keep cam-on
+        tile.classList.add('cam-on');
+      }
     }
     updateGridLayout();
   }
@@ -2938,9 +2974,18 @@ function createPeerConnection(peerId, name, avatar) {
         }
         const tile = document.getElementById('tile-' + peerId);
         if(tile) {
-          tile.classList.remove('screen-share', 'latest-screen');
+          // CRITICAL: Clear the video element so frozen frame disappears
+          const video = tile.querySelector('video');
+          if(video) {
+            video.srcObject = null;
+            video.pause();
+          }
+          // Remove screen-share styling
+          tile.classList.remove('screen-share', 'latest-screen', 'cam-on');
+          // Remove badge
           const badge = tile.querySelector('.screen-share-badge');
           if(badge) badge.remove();
+          // Now the avatar will show again (because cam-on is removed)
         }
         updateGridLayout();
       }
@@ -3251,8 +3296,9 @@ function updateGridLayout() {
   const grid = document.getElementById('video-grid');
   if(!grid) return;
 
-  const screenShareTiles = grid.querySelectorAll('.tile.screen-share');
-  const otherTiles = grid.querySelectorAll('.tile:not(.screen-share)');
+  // Count tiles (excluding sidebar)
+  const screenShareTiles = grid.querySelectorAll(':scope > .tile.screen-share, .tiles-sidebar > .tile.screen-share');
+  const otherTiles = grid.querySelectorAll(':scope > .tile:not(.screen-share), .tiles-sidebar > .tile:not(.screen-share)');
 
   if(screenShareTiles.length > 0) {
     grid.classList.add('has-screen-share');
@@ -3270,7 +3316,7 @@ function updateGridLayout() {
     }
 
     // Mark the latest screen share
-    grid.querySelectorAll('.tile.screen-share').forEach(t => {
+    screenShareTiles.forEach(t => {
       const tileId = t.id.replace('tile-', '');
       if(tileId === latestScreenShareId) {
         t.classList.add('latest-screen');
@@ -3278,8 +3324,48 @@ function updateGridLayout() {
         t.classList.remove('latest-screen');
       }
     });
+
+    // Create sidebar container for non-screen-share tiles
+    let sidebar = grid.querySelector('.tiles-sidebar');
+    if(!sidebar) {
+      sidebar = document.createElement('div');
+      sidebar.className = 'tiles-sidebar';
+      grid.appendChild(sidebar);
+    }
+
+    // Move non-screen-share tiles into sidebar (if not already there)
+    otherTiles.forEach(t => {
+      if(t.parentElement !== sidebar) {
+        sidebar.appendChild(t);
+      }
+    });
+
+    // Move screen share tiles back to grid (if in sidebar)
+    screenShareTiles.forEach(t => {
+      if(t.parentElement === sidebar) {
+        grid.insertBefore(t, sidebar);
+      }
+    });
+
+    // Ensure screen share tiles are direct children of grid (before sidebar)
+    screenShareTiles.forEach(t => {
+      if(t.parentElement === grid) {
+        // Already in grid, make sure it's before sidebar
+        if(grid.lastElementChild !== sidebar || t.nextElementSibling !== sidebar) {
+          grid.insertBefore(t, sidebar);
+        }
+      }
+    });
   } else {
     grid.classList.remove('has-screen-share', 'has-other-tiles', 'has-multiple-screens');
+    // Move tiles back from sidebar to grid
+    const sidebar = grid.querySelector('.tiles-sidebar');
+    if(sidebar) {
+      while(sidebar.firstChild) {
+        grid.appendChild(sidebar.firstChild);
+      }
+      sidebar.remove();
+    }
   }
 }
 
@@ -3705,8 +3791,8 @@ async function toggleScreenShare() {
     isScreenSharing = false;
     btn.classList.remove('active');
 
-    // Notify others
-    publish({ type: 'screen-share-status', from: myId, on: false }, false);
+    // Notify others - include camOn so receiver knows if camera will replace screen share
+    publish({ type: 'screen-share-status', from: myId, on: false, camOn: isCamOn }, false);
 
     // Restore local tile
     const tile = document.getElementById('tile-' + myId);
