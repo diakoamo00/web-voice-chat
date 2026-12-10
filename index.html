@@ -1215,8 +1215,23 @@ input, textarea, select { font-family: inherit; outline: none; }
   box-shadow: var(--shadow-lg);
   z-index: 200;
   max-width: 320px;
-  animation: scaleIn 0.2s var(--transition-bounce);
   transform-origin: bottom right;
+  /* Default hidden state - using opacity/visibility/transform, NOT display:none */
+  opacity: 0;
+  visibility: hidden;
+  transform: scale(0.7) translateY(10px);
+  transition: opacity 0.25s cubic-bezier(0.34, 1.56, 0.64, 1),
+              transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1),
+              visibility 0s linear 0.25s;
+}
+/* Visible state - shown smoothly */
+.emoji-picker.visible {
+  opacity: 1;
+  visibility: visible;
+  transform: scale(1) translateY(0);
+  transition: opacity 0.25s cubic-bezier(0.34, 1.56, 0.64, 1),
+              transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1),
+              visibility 0s linear 0s;
 }
 .emoji-picker button {
   font-size: 22px;
@@ -1233,13 +1248,20 @@ input, textarea, select { font-family: inherit; outline: none; }
   background: rgba(0,0,0,0.75);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
-  display: none;
+  display: flex;
   align-items: center;
   justify-content: center;
   z-index: 1000;
   padding: 20px;
+  /* Hidden state - using opacity + visibility for smooth transition */
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.25s ease, visibility 0.25s ease;
 }
-.modal-overlay.active { display: flex; animation: fadeIn 0.2s; }
+.modal-overlay.active {
+  opacity: 1;
+  visibility: visible;
+}
 .modal {
   background: var(--surface-glass);
   backdrop-filter: blur(30px) saturate(180%);
@@ -1250,10 +1272,18 @@ input, textarea, select { font-family: inherit; outline: none; }
   width: 100%;
   max-width: 420px;
   text-align: center;
-  animation: scaleIn 0.3s var(--transition-bounce);
   max-height: 90vh;
   overflow-y: auto;
   box-shadow: var(--shadow-lg);
+  /* Hidden state: scaled down and slightly transparent */
+  transform: scale(0.85) translateY(20px);
+  opacity: 0;
+  transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.3s ease;
+}
+/* When overlay is active, modal animates in */
+.modal-overlay.active .modal {
+  transform: scale(1) translateY(0);
+  opacity: 1;
 }
 .modal h2 { margin-bottom: 8px; font-size: 22px; font-weight: 800; }
 .modal-desc { color: var(--text-muted); font-size: 14px; margin-bottom: 24px; }
@@ -1457,24 +1487,25 @@ input, textarea, select { font-family: inherit; outline: none; }
 /* Hide bottom nav on fullscreen */
 .tile.fullscreen ~ .bottom-nav { display: none !important; }
 
-/* ============== APP VERSION (bottom corner, small and faded) ============== */
+/* ============== APP VERSION (bottom corner, small and visible) ============== */
 .app-version {
   position: fixed;
-  bottom: 8px;
-  left: 12px;
-  font-size: 10px;
-  color: var(--text-dim);
-  opacity: 0.5;
+  bottom: 10px;
+  left: 14px;
+  font-size: 12px;
+  color: var(--text-muted);
+  opacity: 0.75;
   z-index: 40;
-  font-family: monospace;
-  letter-spacing: 0.5px;
+  font-family: 'Vazirmatn', monospace;
+  font-weight: 600;
+  letter-spacing: 0.3px;
   pointer-events: none;
   user-select: none;
 }
 .app-version.room-mode { display: none; }
 #room-screen:not(.hidden) ~ .app-version { display: none; }
 @media (max-width: 768px) {
-  .app-version { bottom: 60px; }
+  .app-version { bottom: 62px; font-size: 11px; }
 }
 </style>
 </head>
@@ -1483,7 +1514,7 @@ input, textarea, select { font-family: inherit; outline: none; }
 <div id="toast-container" class="toast-container"></div>
 
 <!-- App version indicator (bottom-left, small and faded) -->
-<div id="app-version" class="app-version">نسخه 1.1.0</div>
+<div id="app-version" class="app-version">نسخه 1.1.1</div>
 
 <!-- ============== AUTH SCREEN ============== -->
 <div id="auth-screen">
@@ -1837,7 +1868,7 @@ input, textarea, select { font-family: inherit; outline: none; }
     <button class="send-btn" id="send-btn" onclick="sendChat()" aria-label="ارسال">
       <svg class="icon-sm" viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
     </button>
-    <div class="emoji-picker hidden" id="emoji-picker"></div>
+    <div class="emoji-picker" id="emoji-picker"></div>
   </div>
 </div>
 
@@ -2097,39 +2128,56 @@ function setButtonLoading(btn, loading, originalText) {
 }
 
 // ============== APP VERSION ==============
-const APP_VERSION = '1.1.0';
+const APP_VERSION = '1.1.1';
 
 // ============== LOGO ==============
-// DiyaChat logo - a stylized speech bubble with sound waves forming the letter "د"
+// DiyaChat logo - a modern, professional design featuring:
+// - A stylized "D" shape formed by a speech bubble (representing chat)
+// - Sound wave arcs inside (representing voice/audio)
+// - Gradient from white to soft white for depth
 function getLogoSVG() {
-  return `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+  return `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" fill="none">
     <defs>
-      <linearGradient id="logoGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-        <stop offset="0%" stop-color="#ffffff" stop-opacity="0.95"/>
-        <stop offset="100%" stop-color="#ffffff" stop-opacity="0.7"/>
+      <linearGradient id="lg1" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#ffffff"/>
+        <stop offset="100%" stop-color="#e0e7ff"/>
       </linearGradient>
-      <linearGradient id="logoGradInner" x1="0%" y1="0%" x2="100%" y2="100%">
-        <stop offset="0%" stop-color="#ffffff" stop-opacity="0.4"/>
-        <stop offset="100%" stop-color="#ffffff" stop-opacity="0.1"/>
+      <linearGradient id="lg2" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#ffffff" stop-opacity="0.9"/>
+        <stop offset="100%" stop-color="#c7d2fe" stop-opacity="0.7"/>
       </linearGradient>
     </defs>
-    <!-- Speech bubble background -->
-    <path d="M 25 25 Q 25 18 32 18 L 68 18 Q 75 18 75 25 L 75 55 Q 75 62 68 62 L 45 62 L 35 72 L 37 62 L 32 62 Q 25 62 25 55 Z"
-          fill="url(#logoGrad)" opacity="0.95"/>
-    <!-- Sound wave bars inside (representing voice/chat) -->
-    <rect x="38" y="32" width="4" height="16" rx="2" fill="#6366f1"/>
-    <rect x="46" y="28" width="4" height="24" rx="2" fill="#a855f7"/>
-    <rect x="54" y="34" width="4" height="12" rx="2" fill="#ec4899"/>
-    <!-- Highlight -->
-    <path d="M 28 22 Q 30 19 34 19 L 50 19" stroke="url(#logoGradInner)" stroke-width="1.5" fill="none" opacity="0.6"/>
+    <!-- Outer "D" shape - a rounded speech bubble forming the letter D -->
+    <path d="M 30 22
+             Q 30 18 34 18
+             L 62 18
+             Q 78 18 78 34
+             L 78 50
+             Q 78 66 62 66
+             L 44 66
+             L 32 78
+             Q 30 80 30 77
+             Z"
+          fill="url(#lg1)"/>
+    <!-- Inner cutout to create the "D" letter shape -->
+    <path d="M 42 30
+             L 58 30
+             Q 66 30 66 38
+             L 66 46
+             Q 66 54 58 54
+             L 42 54
+             Z"
+          fill="url(#lg2)" opacity="0.3"/>
+    <!-- Sound wave arcs inside the D (representing voice) -->
+    <path d="M 48 36 Q 50 42 48 48" stroke="#6366f1" stroke-width="2.5" stroke-linecap="round"/>
+    <path d="M 54 34 Q 57 42 54 50" stroke="#a855f7" stroke-width="2.5" stroke-linecap="round"/>
+    <path d="M 60 38 Q 61 42 60 46" stroke="#ec4899" stroke-width="2.5" stroke-linecap="round"/>
   </svg>`;
 }
 
 function renderLogos() {
   document.querySelectorAll('.logo-mark').forEach(el => {
-    if(!el.querySelector('svg')) {
-      el.innerHTML = getLogoSVG();
-    }
+    el.innerHTML = getLogoSVG();
   });
 }
 
@@ -3672,11 +3720,11 @@ function updateChatBadge() {
 // ============== EMOJI PICKER ==============
 function toggleEmojiPicker() {
   const picker = document.getElementById('emoji-picker');
-  if(picker.classList.contains('hidden')) {
+  if(!picker.classList.contains('visible')) {
     picker.innerHTML = EMOJIS.map(e => `<button onclick="insertEmoji('${e}')">${e}</button>`).join('');
-    picker.classList.remove('hidden');
+    picker.classList.add('visible');
   } else {
-    picker.classList.add('hidden');
+    picker.classList.remove('visible');
   }
 }
 
@@ -3684,13 +3732,13 @@ function insertEmoji(emoji) {
   const input = document.getElementById('chat-input');
   input.value += emoji;
   input.focus();
-  document.getElementById('emoji-picker').classList.add('hidden');
+  document.getElementById('emoji-picker').classList.remove('visible');
 }
 
 document.addEventListener('click', (e) => {
   const picker = document.getElementById('emoji-picker');
-  if(!picker.classList.contains('hidden') && !e.target.closest('.emoji-btn') && !e.target.closest('#emoji-picker')) {
-    picker.classList.add('hidden');
+  if(picker.classList.contains('visible') && !e.target.closest('.emoji-btn') && !e.target.closest('#emoji-picker')) {
+    picker.classList.remove('visible');
   }
 });
 
